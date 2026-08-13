@@ -51,12 +51,15 @@ const wobbleCircle = (cx: number, cy: number, r: number, seed: number, amp = 6):
 
 export const SkeletonReveal: React.FC<SkeletonRevealProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width, height} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
-  const W = 1920 * unit;
-  const H = 1080 * unit;
+  const W = width;
+  const H = height;
+  // Center the original 1920×1080 design space on canvases where width is
+  // the limiting axis. The offset is zero for the original 16:9 layout.
+  const contentOffsetY = (H - 1080 * unit) / 2;
   const SWAP = f(32);
   const accent = props.accentColor;
 
@@ -85,7 +88,7 @@ export const SkeletonReveal: React.FC<SkeletonRevealProps> = (props) => {
         {frame >= SWAP && (
           <div style={{position: "absolute", inset: 0, transform: `scale(${zoom})`, transformOrigin: "58% 46%"}}>
             <div style={{
-              position: "absolute", left: 250 * unit, top: 140 * unit, width: 1420 * unit, height: 800 * unit,
+              position: "absolute", left: 250 * unit, top: contentOffsetY + 140 * unit, width: 1420 * unit, height: 800 * unit,
               background: "rgba(255,255,255,0.92)", border: "2px solid rgba(216,216,214,0.6)", borderRadius: 22 * unit,
               overflow: "hidden", display: "flex", boxShadow: "0 12px 40px rgba(0,0,0,0.2)",
               opacity: Math.min(1, winIn * 2),
@@ -165,7 +168,7 @@ export const SkeletonReveal: React.FC<SkeletonRevealProps> = (props) => {
                 const stroke = {fill: "none" as const, stroke: "#2f2f2f", strokeLinecap: "round" as const, strokeLinejoin: "round" as const};
                 const K = unit; // 涂鸦以 1920×1080 基准坐标绘制
                 return (
-                  <>
+                  <g transform={`translate(0 ${contentOffsetY})`}>
                     <path d={wobbleBlobRect(250 * K, 140 * K, 1420 * K, 800 * K, S + 1)} {...stroke} strokeWidth={14 * K} />
                     <path d={wobbleLine(600 * K, 160 * K, 600 * K, 920 * K, S + 2)} {...stroke} strokeWidth={12 * K} />
                     <path d={wobbleCircle(420 * K, 260 * K, 52 * K, S + 3)} {...stroke} strokeWidth={12 * K} />
@@ -182,7 +185,7 @@ export const SkeletonReveal: React.FC<SkeletonRevealProps> = (props) => {
                         </g>
                       );
                     })}
-                  </>
+                  </g>
                 );
               })()}
             </svg>

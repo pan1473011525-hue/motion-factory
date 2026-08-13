@@ -18,7 +18,7 @@ const ratioFor = (index: number): {width: number; height: number} => {
 
 export const PhotoMasonry: React.FC<PhotoMasonryProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width, height} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
@@ -26,7 +26,7 @@ export const PhotoMasonry: React.FC<PhotoMasonryProps> = (props) => {
   const assets = rawAssets.length > 0 ? rawAssets : ["", "", "", "", "", ""];
   const gap = props.gap * unit;
   const radius = props.radius * unit;
-  const containerWidth = 1920 * unit * 0.94;
+  const containerWidth = width * 0.94;
 
   // 布局（photos 假比例）
   const photos = assets.map((src, index) => ({src, ...ratioFor(index)}));
@@ -47,6 +47,10 @@ export const PhotoMasonry: React.FC<PhotoMasonryProps> = (props) => {
     }
   });
   const wallHeight = Math.max(...colY);
+  const safeHeight = height * 0.94;
+  const titleBandHeight = props.title ? 66 * unit : 0;
+  const hasExtraVerticalSpace = height > 1080 * unit + 0.5;
+  const wallOffsetY = hasExtraVerticalSpace ? Math.max(0, (safeHeight - titleBandHeight - wallHeight) / 2) : 0;
 
   // 整墙缓滚 + 逐张浮起
   const scroll = interpolate(frame, [0, f(ANIM + 40)], [0, wallHeight * SCROLL_RATIO], {extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.inOut(Easing.cubic)});
@@ -57,7 +61,7 @@ export const PhotoMasonry: React.FC<PhotoMasonryProps> = (props) => {
         <SafeArea inset={0.03}>
           <div style={{position: "absolute", inset: 0, display: "flex", flexDirection: "column"}}>
             {props.title && <div style={{fontSize: 44 * unit, fontWeight: 800, color: "#F7F9FB", marginBottom: 22 * unit, letterSpacing: 1}}>{props.title}</div>}
-            <div style={{flex: 1, minHeight: 0, position: "relative", overflow: "hidden", transform: `translateY(${-scroll}px)`}}>
+            <div style={{flex: 1, minHeight: 0, position: "relative", overflow: "hidden", transform: `translateY(${wallOffsetY - scroll}px)`}}>
               {placed.map((item) => {
                 const start = item.index * f(PER_ITEM);
                 const progress = interpolate(frame, [start, start + f(26)], [0, 1], {extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic)});

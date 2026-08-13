@@ -3,7 +3,7 @@
 // 改动：声纹条数/颜色参数化；背景透明（弃用暗场绸缎底光）；时间轴按 30fps 基准帧号换算；
 // 坐标系画布自适应。说→停→说→提交动画节奏保留。
 import type {VoiceWaveformProps} from "../../templates/voice-waveform/manifest";
-import {AlphaSurface, ThemeProvider, useCanvasUnit} from "../primitives";
+import {AlphaSurface, ThemeProvider, useCanvasUnit, useResolvedMotionTheme} from "../primitives";
 import {Easing, interpolate, useCurrentFrame, useVideoConfig} from "remotion";
 
 const mulberry32 = (a: number) => () => {
@@ -40,6 +40,7 @@ export const VoiceWaveform: React.FC<VoiceWaveformProps> = (props) => {
 
   const N = props.barCount;
   const accent = props.accentColor;
+  const theme = useResolvedMotionTheme(props.stylePreset, accent);
   // W 由 1920*unit 派生
 
   // 提交动作（30fps 基准帧号）
@@ -74,7 +75,7 @@ export const VoiceWaveform: React.FC<VoiceWaveformProps> = (props) => {
             padding: 2.5 * unit, boxSizing: "border-box",
           }}>
             <div style={{
-              width: "100%", height: "100%", borderRadius: 148 * unit, background: "rgba(24,25,29,0.72)",
+              width: "100%", height: "100%", borderRadius: 148 * unit, background: theme.surface,
               boxShadow: "inset 0 1px 0 rgba(255,255,255,0.10), 0 40px 100px rgba(0,0,0,0.55)",
               display: "flex", alignItems: "center", gap: 36 * unit, padding: `0 ${44 * unit}px`, boxSizing: "border-box",
             }}>

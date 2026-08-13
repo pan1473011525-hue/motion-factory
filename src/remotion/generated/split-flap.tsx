@@ -28,7 +28,7 @@ const hexToRgb = (hex: string): {r: number; g: number; b: number} => ({
 
 export const SplitFlap: React.FC<SplitFlapProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
@@ -42,7 +42,7 @@ export const SplitFlap: React.FC<SplitFlapProps> = (props) => {
   const gap = baseFontSize * 0.12;
   const spaceW = cellWBase * 0.44;
   const rowW = chars.reduce((w, ch) => w + (ch === " " ? spaceW : cellWBase) + gap, -gap);
-  const maxW = 1920 * unit * 0.92;
+  const maxW = width * 0.92;
   const scale = rowW > maxW ? maxW / rowW : 1;
   const fontSize = baseFontSize * scale;
   const cellW = cellWBase * scale;

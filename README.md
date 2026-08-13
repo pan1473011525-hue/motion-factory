@@ -6,9 +6,9 @@ Motioner 是一款面向 Apple Silicon macOS 与 Windows x64 的本地透明动�
 
 ## 已交付能力
 
-- 46 个生产模板；1.2 新增透明测试卡、路线地图、多折线、堆叠柱、新闻标题、体育比分、画面标注、素材轮播、前后对照和自适应分屏；1.4 新增 24 个内置模板（8 个转场遮罩 + 4 个花式排版 + 12 个数据/资料/字幕/效果，源自 Apache-2.0 的 video-shotcraft）；1.5 新增 10 个图片展示模板（九宫格拼贴、瀑布流、卡片横流、3D 轮播、聚光强调、动态相框、档案堆叠、书封墙、文献卡片、老照片相册）。
+- 56 个生产模板；1.2 新增透明测试卡、路线地图、多折线、堆叠柱、新闻标题、体育比分、画面标注、素材轮播、前后对照和自适应分屏；1.4 新增 24 个内置模板（8 个转场遮罩 + 4 个花式排版 + 12 个数据/资料/字幕/效果，源自 Apache-2.0 的 video-shotcraft）；1.5 新增 10 个图片展示模板（九宫格拼贴、瀑布流、卡片横流、3D 轮播、聚光强调、动态相框、档案堆叠、书封墙、文献卡片、老照片相册）。
 - 双工作流：保留模板快速生成，并新增自由编排画布；模板可一键冻结为可移动、缩放和定时的场景图层。
-- 21 个基础组件：标题、正文、数据数字、矩形、圆形、分隔线、图片、视频、引语、标签、进度条、注释卡、人名条、迷你柱图、列表逐项、卡片堆叠、骨架屏、SVG描边、里程表数字、动效动画、老照片滤镜和模板场景。
+- 22 个基础组件：标题、正文、数据数字、矩形、圆形、分隔线、图片、视频、引语、标签、进度条、注释卡、人名条、迷你柱图、列表逐项、卡片堆叠、骨架屏、SVG描边、里程表数字、动效动画、老照片滤镜和模板场景。
 - 16 个帧驱动动效预设，覆盖入场、退场与持续动效；可点击阶段按钮勾选，也可拖到时间线素材条的左、中、右区域应用。
 - 内置 7 个自产 Lottie 动效（加载圆环/三点/声波/成功勾选/点赞心形/播放按钮/右向箭头），作为自由编排的“动效动画”组件，可循环播放、随透明视频导出。
 - 自由画布支持拖动、八向缩放、旋转/透明度参数、网格与磁吸、键盘微调；图层时间轴支持移动、修剪、点击寻帧和拖动预览轴。
@@ -76,7 +76,7 @@ pnpm package:win
 - `release/Motioner-1.5.1-x64-windows-installer.exe`
 - `release/Motioner-integrity-windows-x64.json`
 
-未签名构建仅供测试和自用。公开分发前，macOS 需要 Developer ID、Hardened Runtime 和 Notarization；Windows 需要代码签名证书，否则可能触发 SmartScreen 安全提示。Windows 开发、打包和实机验收详见 [Windows 双端开发与打包](docs/WINDOWS_DEVELOPMENT.md)。
+未签名构建仅供测试和自用。公开分发前，macOS 需要 Developer ID、Hardened Runtime 和 Notarization；Windows 需要代码签名证书，否则可能触发 SmartScreen 安全提示。正式交付约束详见 [正式打包规则](docs/RELEASE_PACKAGING.md)，Windows 开发和实机验收详见 [Windows 双端开发与打包](docs/WINDOWS_DEVELOPMENT.md)。
 
 ## 仓库结构
 
@@ -99,6 +99,8 @@ docs/                     使用、模板开发、架构和验收文档
 - [用户手册](docs/USER_GUIDE.md)
 - [新增模板开发指南](docs/TEMPLATE_DEVELOPMENT.md)
 - [架构与数据格式](docs/ARCHITECTURE.md)
+- [正式打包规则](docs/RELEASE_PACKAGING.md)
+- [Windows 双端开发与打包](docs/WINDOWS_DEVELOPMENT.md)
 - [最终验收报告](docs/ACCEPTANCE_REPORT.md)
 - [更新记录](docs/CHANGELOG.md)
 - [第三方依赖与许可证说明](docs/THIRD_PARTY_NOTICES.md)

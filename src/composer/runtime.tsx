@@ -265,10 +265,13 @@ const ComponentContent: React.FC<{node: ComposerNode; unit: number}> = ({node, u
     const intensity = asNumber(props.intensity, 70) / 100;
     return (
       <div style={{...full, position: "relative", pointerEvents: "none", overflow: "hidden"}}>
+        {/* 叠加层统一用普通 alpha 半透明，不用 mixBlendMode：
+            Composer 每个节点是独立 stacking context，mix-blend 无法穿透到下层图片节点，
+            且透明 ProRes 导出下与预览不一致。 */}
         {/* 泛黄 tint */}
-        <div style={{position: "absolute", inset: 0, background: `rgba(139,107,74,${0.16 * intensity})`, mixBlendMode: "multiply"}} />
+        <div style={{position: "absolute", inset: 0, background: `rgba(139,107,74,${0.16 * intensity})`}} />
         {/* 纸纹 */}
-        <div style={{position: "absolute", inset: 0, opacity: 0.4 * intensity, background: "linear-gradient(160deg, rgba(255,245,225,0.5) 0%, rgba(230,215,185,0.3) 60%, rgba(210,190,150,0.4) 100%)", mixBlendMode: "soft-light"}} />
+        <div style={{position: "absolute", inset: 0, opacity: 0.4 * intensity, background: "linear-gradient(160deg, rgba(255,245,225,0.5) 0%, rgba(230,215,185,0.3) 60%, rgba(210,190,150,0.4) 100%)"}} />
         {/* 颗粒 */}
         <div style={{position: "absolute", inset: 0, opacity: 0.25 * intensity, backgroundImage: "radial-gradient(rgba(60,50,40,0.55) 0.5px, transparent 0.6px)", backgroundSize: "4px 4px"}} />
         {/* 印章 */}

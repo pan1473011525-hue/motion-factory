@@ -25,7 +25,7 @@ const hexToRgb = (hex: string): string => {
 
 export const GrainDissolve: React.FC<GrainDissolveProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width, height} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
@@ -44,8 +44,8 @@ export const GrainDissolve: React.FC<GrainDissolveProps> = (props) => {
   // 设计坐标 640×360 等比到画布
   const VW = 640;
   const VH = 360;
-  const sx = 1920 * unit / VW;
-  const sy = 1080 * unit / VH;
+  const sx = width / VW;
+  const sy = height / VH;
   const sc = Math.min(sx, sy); // 等比
   const BX = 128;
   const BY = 148;
@@ -62,7 +62,7 @@ export const GrainDissolve: React.FC<GrainDissolveProps> = (props) => {
       <ThemeProvider preset={props.stylePreset} accent={props.accentColor}>
         <svg viewBox={`0 0 ${VW} ${VH}`} style={{
           position: "absolute", inset: 0, width: "100%", height: "100%",
-          transform: `scale(${1920 * unit / VW})`, transformOrigin: "top left",
+          transform: `scale(${width / VW})`, transformOrigin: "top left",
         }}>
           <defs>
             <filter id={fid} x="-40%" y="-150%" width="180%" height="400%">

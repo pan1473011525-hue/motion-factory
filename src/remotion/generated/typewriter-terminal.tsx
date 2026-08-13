@@ -18,7 +18,7 @@ const MONO = "'SF Mono', 'Menlo', 'Consolas', ui-monospace, monospace";
 
 export const TypewriterTerminal: React.FC<TypewriterTerminalProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width, height} = useVideoConfig();
   const unit = useCanvasUnit();
   // 30fps 基准帧号 → 当前 fps 换算
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
@@ -55,10 +55,10 @@ export const TypewriterTerminal: React.FC<TypewriterTerminalProps> = (props) => 
   const padX = fontSize * 0.85;
   const padY = fontSize * 0.72;
   const contentW = promptW + text.length * charW;
-  const winW = Math.max(fontSize * 12, Math.min(contentW + padX * 2, 1920 * unit * 0.92));
+  const winW = Math.max(fontSize * 12, Math.min(contentW + padX * 2, width * 0.92));
   const winH = titlebarH + historySize * 1.5 + lineH + padY * 2;
-  const winX = (1920 * unit - winW) / 2;
-  const winY = (1080 * unit - winH) / 2;
+  const winX = (width - winW) / 2;
+  const winY = (height - winH) / 2;
 
   // 可见字符数（受窗宽限制，超长文本自动截断展示）
   const visibleChars = Math.max(0, Math.floor((winW - padX * 2 - promptW) / charW));

@@ -48,6 +48,7 @@ import {getTemplateManifest, upgradeProjectTemplate} from "../templates/catalog"
 import {validateComposerComposition} from "../composer/registry";
 import {writeAppLog} from "./logger";
 import {fingerprintFile} from "./asset-fingerprint";
+import {assertSafeAssetPath} from "./asset-policy";
 import {listFilesRecursively, matchAssetsByName} from "./asset-relink";
 import {safeFileStem} from "./file-names";
 import {prepareMediaCache} from "./media-cache";
@@ -157,6 +158,9 @@ const prepareProjectForRender = (input: MotionProject): QueuedRenderJob["project
     if (durationError) throw new Error(durationError);
     const assetError = validateTemplateAssets(manifest, project.props, project.assets);
     if (assetError) throw new Error(assetError);
+  }
+  for (const asset of project.assets) {
+    assertSafeAssetPath(asset.path);
   }
   const missingAsset = project.assets.find((asset) => !existsSync(asset.path));
   if (missingAsset) throw new Error(`素材文件已丢失，请重新链接：${missingAsset.path}`);
@@ -676,6 +680,7 @@ ipcMain.handle("assets:collect", async (_event, rawRequest): Promise<CollectAsse
   const usedNames = new Set<string>();
   const assets = [];
   for (const asset of project.assets) {
+    assertSafeAssetPath(asset.path);
     if (!existsSync(asset.path)) throw new Error(`素材不存在：${asset.path}`);
     const originalName = basename(asset.path);
     const destinationName = usedNames.has(originalName)

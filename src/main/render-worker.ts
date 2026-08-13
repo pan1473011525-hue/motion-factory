@@ -26,6 +26,7 @@ import {
   getSectionFileName,
   type SectionArtifact,
 } from "../shared/section-export";
+import {isRenderUserError, RenderUserError} from "./render-errors";
 
 const parentPort = process.parentPort;
 
@@ -40,12 +41,10 @@ let lastCancellationAt = 0;
 // 渲染失败自动重试(浏览器/compositor 崩溃等瞬时故障):每个任务只重试一次。
 const retriedJobs = new Set<string>();
 
-const USER_ERROR_PATTERN = /磁盘空间不足|素材文件已丢失|不是空文件夹|目标文件已存在|校验未通过|参数无效|目标文件夹/u;
-
 const shouldRetryRender = (jobId: string, error: unknown): boolean => {
   if (retriedJobs.has(jobId) || cancelledJobs.has(jobId)) return false;
-  const message = error instanceof Error ? error.message : String(error);
-  if (USER_ERROR_PATTERN.test(message)) return false;
+  // 用户可修复/输出校验/环境类错误重试不会改变结果;仅瞬时故障(浏览器/compositor 崩溃)重试一次。
+  if (isRenderUserError(error)) return false;
   return true;
 };
 
@@ -90,15 +89,52 @@ const createAssetServer = async (assets: ProjectAsset[]): Promise<{
         return;
       }
       const info = await stat(asset.path);
-      const range = request.headers.range?.match(/bytes=(\d+)-(\d*)/);
-      const start = range ? Number(range[1]) : 0;
-      const end = range?.[2] ? Math.min(Number(range[2]), info.size - 1) : info.size - 1;
-      response.writeHead(range ? 206 : 200, {
+      if (!info.isFile()) {
+        response.writeHead(404).end();
+        return;
+      }
+      const size = info.size;
+      const range = request.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
+      let start = 0;
+      let end = size - 1;
+      let isRange = false;
+      if (range) {
+        isRange = true;
+        if (range[1] === "" && range[2] !== "") {
+          // suffix-range: bytes=-N
+          const suffixLength = Number(range[2]);
+          start = suffixLength > 0 ? Math.max(0, size - suffixLength) : 0;
+          end = size - 1;
+        } else {
+          start = range[1] === "" ? 0 : Number(range[1]);
+          end = range[2] === "" ? size - 1 : Number(range[2]);
+          start = Math.min(start, Math.max(0, size - 1));
+          end = Math.min(end, Math.max(0, size - 1));
+        }
+      }
+      if (size === 0 || start > end || start >= size) {
+        if (isRange) {
+          response.writeHead(416, {"Content-Range": `bytes */${size}`});
+          response.end();
+          return;
+        }
+        response.writeHead(200, {"Content-Type": getContentType(asset.path), "Content-Length": 0});
+        response.end();
+        return;
+      }
+      response.writeHead(isRange ? 206 : 200, {
         "Content-Type": getContentType(asset.path),
         "Content-Length": end - start + 1,
-        ...(range ? {"Content-Range": `bytes ${start}-${end}/${info.size}`} : {}),
+        ...(isRange ? {"Content-Range": `bytes ${start}-${end}/${size}`} : {}),
       });
-      createReadStream(asset.path, {start, end}).pipe(response);
+      if (request.method === "HEAD") {
+        response.end();
+        return;
+      }
+      const stream = createReadStream(asset.path, {start, end});
+      stream.on("error", () => response.destroy());
+      response.on("close", () => stream.destroy());
+      stream.pipe(response);
     } catch {
       response.writeHead(500).end();
     }
@@ -106,7 +142,7 @@ const createAssetServer = async (assets: ProjectAsset[]): Promise<{
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const address = server.address();
-  if (!address || typeof address === "string") throw new Error("无法启动本地素材服务器");
+  if (!address || typeof address === "string") throw new RenderUserError("无法启动本地素材服务器");
   return {
     server,
     runtimeAssets: assets.map((asset) => ({
@@ -158,10 +194,13 @@ const runBinary = async (
   child.stderr.setEncoding("utf8");
   child.stdout.on("data", (chunk: string) => { stdout += chunk; });
   child.stderr.on("data", (chunk: string) => { stderr += chunk; });
-  const [code, signal] = await once(child, "close") as [number | null, NodeJS.Signals | null];
+  const [code, signal] = await new Promise<[number | null, NodeJS.Signals | null]>((resolve, reject) => {
+    child.once("error", (error) => reject(new RenderUserError(`无法启动媒体校验进程：${error.message}`)));
+    child.once("close", (closeCode, closeSignal) => resolve([closeCode, closeSignal]));
+  });
   onChild(null);
   if (code !== 0) {
-    throw new Error(signal ? `媒体校验进程被终止（${signal}）` : `媒体校验失败：${stderr.trim() || `退出代码 ${code}`}`);
+    throw new RenderUserError(signal ? `媒体校验进程被终止（${signal}）` : `媒体校验失败：${stderr.trim() || `退出代码 ${code}`}`);
   }
   return stdout;
 };
@@ -174,12 +213,12 @@ const validateVideoOutput = async (
 ): Promise<ExportValidation> => {
   const directory = message.binariesDirectory;
   if (!directory) {
-    throw new Error("未找到内置 FFprobe，无法验证导出文件");
+    throw new RenderUserError("未找到内置 FFprobe，无法验证导出文件");
   }
   const ffprobe = getRuntimeBinaryPath(directory, "ffprobe");
   const ffmpeg = getRuntimeBinaryPath(directory, "ffmpeg");
   if (!ffprobe || !ffmpeg || !existsSync(ffprobe) || !existsSync(ffmpeg)) {
-    throw new Error("内置媒体校验工具不完整");
+    throw new RenderUserError("内置媒体校验工具不完整");
   }
 
   const raw = await runBinary(ffprobe, [
@@ -193,9 +232,9 @@ const validateVideoOutput = async (
   const payload = JSON.parse(raw) as {streams?: ProbeStream[]};
   const streams = payload.streams ?? [];
   const video = streams.find((stream) => stream.codec_type === "video");
-  if (!video) throw new Error("校验失败：输出文件没有视频轨");
+  if (!video) throw new RenderUserError("校验失败：输出文件没有视频轨");
   if (streams.some((stream) => stream.codec_type === "audio")) {
-    throw new Error("校验失败：动效文件不应包含音轨");
+    throw new RenderUserError("校验失败：动效文件不应包含音轨");
   }
 
   const expectedFps = message.project.canvas.fps.numerator / message.project.canvas.fps.denominator;
@@ -221,7 +260,7 @@ const validateVideoOutput = async (
     && video.color_transfer === "bt709";
 
   if (!dimensionsMatch || !frameRateMatches || !frameCountMatches || !codecMatches || !profileMatches || !alphaMatches || !colorMatches) {
-    throw new Error([
+    throw new RenderUserError([
       "导出文件校验未通过",
       `编码 ${codec} profile ${profile ?? "unknown"} / ${pixelFormat ?? "unknown"}`,
       `尺寸 ${video.width ?? 0}×${video.height ?? 0}`,
@@ -263,12 +302,12 @@ const validatePngSequence = async (message: RenderWorkerStartMessage): Promise<E
     .filter((file) => /^motioner-\d+\.png$/u.test(file))
     .sort();
   if (files.length !== message.project.canvas.durationInFrames) {
-    throw new Error(`PNG 序列校验失败：预期 ${message.project.canvas.durationInFrames} 帧，实际 ${files.length} 帧`);
+    throw new RenderUserError(`PNG 序列校验失败：预期 ${message.project.canvas.durationInFrames} 帧，实际 ${files.length} 帧`);
   }
   const fileStats = await Promise.all(files.map((file) => stat(join(message.outputLocation, file))));
   const first = fileStats[0];
   const last = fileStats.at(-1)!;
-  if (first.size === 0 || last.size === 0) throw new Error("PNG 序列首帧或末帧为空文件");
+  if (first.size === 0 || last.size === 0) throw new RenderUserError("PNG 序列首帧或末帧为空文件");
   const fps = message.project.canvas.fps.numerator / message.project.canvas.fps.denominator;
   return {
     ok: true,
@@ -292,9 +331,9 @@ const ensureRec709Metadata = async (
   presetId: ExportPresetId,
   onChild: (child: ChildProcessWithoutNullStreams | null) => void,
 ): Promise<void> => {
-  if (!message.binariesDirectory) throw new Error("未找到内置 FFmpeg，无法写入 Rec.709 元数据");
+  if (!message.binariesDirectory) throw new RenderUserError("未找到内置 FFmpeg，无法写入 Rec.709 元数据");
   const ffmpeg = getRuntimeBinaryPath(message.binariesDirectory, "ffmpeg");
-  if (!ffmpeg) throw new Error("当前平台没有可用的内置 FFmpeg");
+  if (!ffmpeg) throw new RenderUserError("当前平台没有可用的内置 FFmpeg");
   const sourcePath = `${message.outputLocation}.untagged`;
   await rename(message.outputLocation, sourcePath);
   try {
@@ -324,7 +363,7 @@ const validateLottieOutput = async (message: RenderWorkerStartMessage): Promise<
   const raw = await readFile(message.outputLocation, "utf8");
   const parsed = JSON.parse(raw) as {layers?: unknown[]; w?: number; h?: number; op?: number} | null;
   if (!parsed || !Array.isArray(parsed.layers)) {
-    throw new Error("Lottie 导出校验失败：JSON 结构无效");
+    throw new RenderUserError("Lottie 导出校验失败：JSON 结构无效");
   }
   const outputStat = await stat(message.outputLocation);
   return {
@@ -347,7 +386,7 @@ const validateLottieOutput = async (message: RenderWorkerStartMessage): Promise<
 const aggregateSectionValidations = (validations: ReadonlyArray<ExportValidation>): ExportValidation => {
   const first = validations[0];
   if (!first || validations.some((validation) => !validation.ok)) {
-    throw new Error("分段导出校验失败：没有可用的分段结果");
+    throw new RenderUserError("分段导出校验失败：没有可用的分段结果");
   }
   const frames = validations.reduce((total, validation) => total + validation.frames, 0);
   const fileSizeBytes = validations.reduce((total, validation) => total + validation.fileSizeBytes, 0);
@@ -369,7 +408,7 @@ const promoteOutput = async (
     await rename(temporaryPath, finalPath);
     return;
   }
-  if (!overwriteExisting) throw new Error("目标文件已存在；请选择自动版本号、覆盖或跳过策略");
+  if (!overwriteExisting) throw new RenderUserError("目标文件已存在；请选择自动版本号、覆盖或跳过策略");
   const backupPath = join(dirname(finalPath), `.${basename(finalPath)}.motioner-backup-${jobId}`);
   await rename(finalPath, backupPath);
   try {
@@ -469,7 +508,7 @@ const runRender = async (message: RenderWorkerStartMessage): Promise<void> => {
       }
     } else if (preset.kind === "image-sequence") {
       if (!message.overwriteExisting && existsSync(finalOutputLocation) && (await readdir(finalOutputLocation)).length > 0) {
-        throw new Error("PNG 序列目标文件夹不是空文件夹，请选择新的输出位置");
+        throw new RenderUserError("PNG 序列目标文件夹不是空文件夹，请选择新的输出位置");
       }
       await mkdir(temporaryOutputLocation, {recursive: true});
       await renderFrames({
