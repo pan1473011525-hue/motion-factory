@@ -34,10 +34,10 @@ flowchart LR
 |---|---|
 | `packages/project-model` | 项目 Schema、分数帧率、画布、动画与时间码 |
 | `packages/template-sdk` | Manifest 协议、字段类型、迁移、时长模型与校验 |
-| `src/templates` | 22 个 Manifest、目录注册和运行时注册 |
+| `src/templates` | 56 个 Manifest、目录注册和运行时注册 |
 | `src/remotion` | 共享原语、模板组件与根 Composition |
 | `src/renderer` | 三栏编辑器、动态检查器、预览和队列 UI |
-| `src/composer` | 15 个组件定义、16 个动效预设、场景校验和 Remotion 运行时 |
+| `src/composer` | 22 个组件定义、16 个动效预设、场景校验和 Remotion 运行时 |
 | `src/preload` | 白名单 IPC 桥 |
 | `src/main` | 项目存储、日志、资产指纹、队列与渲染 Worker |
 | `src/shared` | 主进程与界面共享合同、导出预设和空间估算 |

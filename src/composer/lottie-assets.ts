@@ -9,8 +9,20 @@ import playButton from "../../public/lottie/play-button.json";
 import pulseWave from "../../public/lottie/pulse-wave.json";
 import arrowRight from "../../public/lottie/arrow-right.json";
 
+export const lottieAssetIds = [
+  "loader-ring",
+  "loader-dots",
+  "pulse-wave",
+  "check-pop",
+  "heart-pop",
+  "play-button",
+  "arrow-right",
+] as const;
+
+export type LottieAssetId = (typeof lottieAssetIds)[number];
+
 export type LottieAsset = {
-  id: string;
+  id: LottieAssetId;
   name: string;
   category: "loading" | "feedback" | "decor";
   description: string;

@@ -7,7 +7,8 @@ import type {
   ProjectAsset,
 } from "../../packages/project-model/src";
 import type {InspectorField} from "../../packages/template-sdk/src";
-import {lottieAssets} from "./lottie-assets";
+import {lottieAssetIds, lottieAssets} from "./lottie-assets";
+import {statCounterManifest} from "../templates/stat-counter/manifest";
 
 export type ComposerComponentCategory = "text" | "shape" | "data" | "media" | "layout";
 
@@ -271,7 +272,7 @@ export const composerComponents: ReadonlyArray<ComposerComponentDefinition> = [
     id: "lottie", name: "动效动画", category: "media", description: "内置 Lottie 动效（加载/反馈/装饰），可循环。", preview: "▶",
     defaultSize: {width: 0.3, height: 0.3},
     defaultProps: {assetId: "loader-ring", loop: true},
-    schema: z.object({assetId: z.string().min(1), loop: z.boolean()}),
+    schema: z.object({assetId: z.enum(lottieAssetIds), loop: z.boolean()}),
     fields: [
       {key: "assetId", label: "动效", section: "content", control: "select", options: lottieAssets.map((asset) => ({label: asset.name, value: asset.id}))},
       {key: "loop", label: "循环播放", section: "layout", control: "boolean"},
@@ -291,7 +292,7 @@ export const composerComponents: ReadonlyArray<ComposerComponentDefinition> = [
   {
     id: "template", name: "模板场景", category: "layout", description: "将现有模板作为可移动、缩放和定时的图层。", preview: "TPL",
     defaultSize: {width: 1, height: 1},
-    defaultProps: {templateId: "stat-counter", templateProps: {}},
+    defaultProps: {templateId: "stat-counter", templateProps: statCounterManifest.defaultProps},
     schema: z.object({templateId: z.string().min(1), templateProps: z.record(z.string(), z.unknown())}),
     fields: [],
   },
@@ -327,6 +328,9 @@ const componentsWithContentAnimation = new Set<ComposerComponentId>([
   "stat-number",
   "progress",
   "bar-chart",
+  "list-reveal",
+  "card-stack",
+  "skeleton-reveal",
 ]);
 
 export const composerComponentSupportsContentEasing = (id: ComposerComponentId): boolean =>
