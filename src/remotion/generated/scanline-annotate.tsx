@@ -40,8 +40,10 @@ export const ScanlineAnnotate: React.FC<ScanlineAnnotateProps> = (props) => {
     const r = Math.floor(i / cols);
     const w = boxW / cols - 12 * unit;
     const h = boxH / rowsN - 12 * unit;
-    const x = left0 + c * (w + 12 * unit);
-    const y = top0 + r * (h + 12 * unit);
+    // x/y are local to the centered box below. Adding left0/top0 here as well
+    // would apply the canvas offset twice and shift the grid down and right.
+    const x = c * (w + 12 * unit);
+    const y = r * (h + 12 * unit);
     const ft = 0.1 + (i / Math.max(1, N)) * 0.5; // 触发时刻（扫描顺序）
     return {x, y, w, h, label, ft};
   });

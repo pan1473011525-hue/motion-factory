@@ -16,11 +16,14 @@ const polar = (cx: number, cy: number, a: number, r: number): [number, number] =
 
 export const GaugeReadout: React.FC<GaugeReadoutProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps, width} = useVideoConfig();
+  const {fps, width, height} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
   const W = width;
+  // Keep the original 1920×1080 design centered when width is the limiting
+  // axis (portrait/square). This is zero for the original 16:9 canvas.
+  const contentOffsetY = (height - 1080 * unit) / 2;
   const CARD_W = 1500 * unit;
   const CARD_H = 640 * unit;
   const cardX = (W - CARD_W) / 2;
@@ -52,12 +55,12 @@ export const GaugeReadout: React.FC<GaugeReadoutProps> = (props) => {
       <ThemeProvider preset={props.stylePreset} accent={accent}>
         <div style={{position: "absolute", inset: 0}}>
           {/* 标题 */}
-          <div style={{position: "absolute", top: 110 * unit, width: "100%", textAlign: "center", fontSize: 72 * unit, fontWeight: 800, letterSpacing: -1, color: theme.ink}}>
+          <div style={{position: "absolute", top: contentOffsetY + 110 * unit, width: "100%", textAlign: "center", fontSize: 72 * unit, fontWeight: 800, letterSpacing: -1, color: theme.ink}}>
             {props.title}
           </div>
           {/* 卡片 */}
           <div style={{
-            position: "absolute", left: cardX, top: 300 * unit, width: CARD_W, height: CARD_H,
+            position: "absolute", left: cardX, top: contentOffsetY + 300 * unit, width: CARD_W, height: CARD_H,
             background: theme.surface, border: "2px solid rgba(255,255,255,0.14)", borderRadius: 14 * unit,
             boxSizing: "border-box", boxShadow: "0 2px 8px rgba(0,0,0,0.4)", padding: 32 * unit, display: "flex",
           }}>

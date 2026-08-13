@@ -41,13 +41,16 @@ export const ConfettiCelebrate: React.FC<ConfettiCelebrateProps> = (props) => {
 
   const W = width;
   const H = height;
+  // Center the original 1920×1080 design space when portrait/square canvases
+  // are limited by width. At 16:9 the offset remains exactly zero.
+  const contentOffsetY = (H - 1080 * unit) / 2;
   const age = frame - f(FIRE);
   const accent = props.accentColor;
   const theme = useResolvedMotionTheme(props.stylePreset, accent);
   const LEFT_GUN = makeGun(60, 3, unit);
   const RIGHT_GUN = makeGun(120, 9, unit);
-  const LEFT_POS = {x: 140 * unit, y: 1040 * unit};
-  const RIGHT_POS = {x: 1780 * unit, y: 1040 * unit};
+  const LEFT_POS = {x: 140 * unit, y: contentOffsetY + 1040 * unit};
+  const RIGHT_POS = {x: 1780 * unit, y: contentOffsetY + 1040 * unit};
 
   // KPI 卡入场落定
   const cardScale = interpolate(frame, [0, f(14)], [0.6, 1], {easing: Easing.out(Easing.back(1.8)), extrapolateRight: "clamp"});
@@ -76,12 +79,12 @@ export const ConfettiCelebrate: React.FC<ConfettiCelebrateProps> = (props) => {
       <ThemeProvider preset={props.stylePreset} accent={accent}>
         <div style={{position: "absolute", inset: 0, overflow: "hidden"}}>
           {/* 标题 */}
-          <div style={{position: "absolute", top: 110 * unit, width: "100%", textAlign: "center", fontSize: 72 * unit, fontWeight: 800, letterSpacing: -1, color: theme.ink}}>
+          <div style={{position: "absolute", top: contentOffsetY + 110 * unit, width: "100%", textAlign: "center", fontSize: 72 * unit, fontWeight: 800, letterSpacing: -1, color: theme.ink}}>
             {props.title}
           </div>
           {/* 中央 KPI 卡 */}
           <div style={{
-            position: "absolute", left: W / 2 - 300 * unit, top: 400 * unit, width: 600 * unit, height: 320 * unit,
+            position: "absolute", left: W / 2 - 300 * unit, top: contentOffsetY + 400 * unit, width: 600 * unit, height: 320 * unit,
             background: theme.surface, border: "2px solid rgba(255,255,255,0.14)", borderRadius: 16 * unit,
             boxSizing: "border-box", padding: 36 * unit, boxShadow: "0 4px 14px rgba(0,0,0,0.4)",
             display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
