@@ -18,7 +18,7 @@ const ratioFor = (index: number): {width: number; height: number} => {
 
 export const PhotoMasonry: React.FC<PhotoMasonryProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
@@ -26,7 +26,7 @@ export const PhotoMasonry: React.FC<PhotoMasonryProps> = (props) => {
   const assets = rawAssets.length > 0 ? rawAssets : ["", "", "", "", "", ""];
   const gap = props.gap * unit;
   const radius = props.radius * unit;
-  const containerWidth = 1920 * unit * 0.94;
+  const containerWidth = width * 0.94;
 
   // 布局（photos 假比例）
   const photos = assets.map((src, index) => ({src, ...ratioFor(index)}));

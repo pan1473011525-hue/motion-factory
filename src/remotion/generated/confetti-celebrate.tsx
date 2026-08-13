@@ -35,12 +35,12 @@ const makeGun = (originDeg: number, saltBase: number, unit: number): Confetto[] 
 
 export const ConfettiCelebrate: React.FC<ConfettiCelebrateProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width, height} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
-  const W = 1920 * unit;
-  const H = 1080 * unit;
+  const W = width;
+  const H = height;
   const age = frame - f(FIRE);
   const accent = props.accentColor;
   const LEFT_GUN = makeGun(60, 3, unit);

@@ -16,11 +16,11 @@ const polar = (cx: number, cy: number, a: number, r: number): [number, number] =
 
 export const GaugeReadout: React.FC<GaugeReadoutProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
-  const W = 1920 * unit;
+  const W = width;
   const CARD_W = 1500 * unit;
   const CARD_H = 640 * unit;
   const cardX = (W - CARD_W) / 2;

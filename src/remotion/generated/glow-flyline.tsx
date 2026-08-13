@@ -23,13 +23,13 @@ const START = 10; // 开始帧
 
 export const GlowFlyline: React.FC<GlowFlylineProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width, height} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
   const haloId = `flyHalo-${useId().replace(/[^a-zA-Z0-9]/gu, "")}`;
-  const W = 1920 * unit;
-  const H = 1080 * unit;
+  const W = width;
+  const H = height;
   const accent = props.accentColor;
 
   // 锚点（画布坐标）

@@ -51,12 +51,12 @@ const wobbleCircle = (cx: number, cy: number, r: number, seed: number, amp = 6):
 
 export const SkeletonReveal: React.FC<SkeletonRevealProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width, height} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
-  const W = 1920 * unit;
-  const H = 1080 * unit;
+  const W = width;
+  const H = height;
   const SWAP = f(32);
   const accent = props.accentColor;
 

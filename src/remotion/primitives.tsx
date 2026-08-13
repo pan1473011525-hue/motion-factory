@@ -170,11 +170,21 @@ export const useCanvasUnit = (): number => {
 
 export const AlphaSurface: React.FC<{children: React.ReactNode}> = ({children}) => {
   const fontFamily = useProjectFontFamily();
+  const frame = useCurrentFrame();
+  const {durationInFrames, fps} = useVideoConfig();
+  const motion = useMotionSettings();
+  // fixed-edges 退场：最后 edgeFrames 整体淡出，使所有 generated 模板
+  // （共享 AlphaSurface）具备「入场 + 持有 + 退场」三段语义。
+  // 早期模板走 TemplateFrame/AdvancedFrame + EntranceExit，不受此影响。
+  const edge = Math.max(8, Math.round((motion.edgeFrames / motion.speed / 30) * fps));
+  const timing = getFixedEdgesTimeline(frame, durationInFrames, edge);
+  const exitOpacity = motion.reducedMotion ? 1 : timing.phase === "outro" ? 1 - timing.phaseProgress : 1;
   return <AbsoluteFill
     style={{
       backgroundColor: "transparent",
       color: "white",
       fontFamily,
+      opacity: exitOpacity,
     }}
   >
     {children}

@@ -14,14 +14,14 @@ const AMP_RATIO = 0.29; // 摆动幅度（占画布宽比例）
 
 export const SpotlightPhoto: React.FC<SpotlightPhotoProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width, height} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
   const rawAssets = [props.asset1, props.asset2, props.asset3].filter(Boolean);
   const assets = rawAssets.length > 0 ? rawAssets : ["", "", ""];
-  const W = 1920 * unit;
-  const H = 1080 * unit;
+  const W = width;
+  const H = height;
   const CX = W / 2;
   const CY = H / 2;
   const AMP = W * AMP_RATIO;

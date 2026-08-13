@@ -20,7 +20,7 @@ const posAt = (f: number, d: number, s: number): number => {
 
 export const OdometerRoll: React.FC<OdometerRollProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width, height} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
@@ -37,8 +37,8 @@ export const OdometerRoll: React.FC<OdometerRollProps> = (props) => {
 
   // 数字居中：总宽 = 前缀 + 整数位 + 小数点 + 小数位 + 后缀
   const totalW = (props.prefix.length + intDigits.length + (decDigits.length > 0 ? 1 : 0) + decDigits.length + props.suffix.length) * DW;
-  const left = (1920 * unit - totalW) / 2;
-  const centerY = 1080 * unit * 0.5 - ROW / 2;
+  const left = (width - totalW) / 2;
+  const centerY = height * 0.5 - ROW / 2;
 
   // 锁定脉冲（末位锁定于 f63 附近）
   const pulseEnd = f(63);
@@ -81,7 +81,7 @@ export const OdometerRoll: React.FC<OdometerRollProps> = (props) => {
       <ThemeProvider preset={props.stylePreset} accent={accent}>
         <div style={{position: "absolute", left: 0, top: 0, width: "100%", height: "100%"}}>
           {/* 顶部标签 */}
-          <div style={{position: "absolute", top: 1080 * unit * 0.09, width: "100%", textAlign: "center", fontSize: 54 * unit, fontWeight: 800, letterSpacing: 2, color: ink, opacity: labelOp}}>
+          <div style={{position: "absolute", top: height * 0.09, width: "100%", textAlign: "center", fontSize: 54 * unit, fontWeight: 800, letterSpacing: 2, color: ink, opacity: labelOp}}>
             {props.label}
           </div>
           {/* 数字行 */}
@@ -96,7 +96,7 @@ export const OdometerRoll: React.FC<OdometerRollProps> = (props) => {
             {props.suffix.split("").map((ch, i) => <StaticGlyph key={`s${i}`} ch={ch} />)}
           </div>
           {/* 底部标签条 */}
-          <div style={{position: "absolute", top: 1080 * unit * 0.68, width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 16 * unit, opacity: labelOp}}>
+          <div style={{position: "absolute", top: height * 0.68, width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 16 * unit, opacity: labelOp}}>
             <div style={{width: 520 * unit, height: 22 * unit, background: accent, borderRadius: 11 * unit, opacity: 0.7}} />
             <div style={{width: 320 * unit, height: 14 * unit, background: accent, borderRadius: 7 * unit, opacity: 0.35}} />
           </div>

@@ -9,7 +9,7 @@ const PER_ITEM = 8; // 每张间隔帧（30fps 基准）
 
 export const PolaroidPhoto: React.FC<PolaroidPhotoProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
@@ -19,7 +19,7 @@ export const PolaroidPhoto: React.FC<PolaroidPhotoProps> = (props) => {
   if (N === 0) return null;
 
   // 宝丽来卡：图 4:3 + 白边 + 底部手写区
-  const imgW = Math.min(340 * unit, 1920 * unit * 0.8 / Math.max(1, Math.min(N, 3)));
+  const imgW = Math.min(340 * unit, width * 0.8 / Math.max(1, Math.min(N, 3)));
   const imgH = imgW * 0.75;
   const pad = 18 * unit;
   const cardW = imgW + pad * 2;

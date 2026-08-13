@@ -17,7 +17,7 @@ const TAIL_FRAMES = 20; // 打完后的光标闪烁尾段
 
 export const TypewriterRetype: React.FC<TypewriterRetypeProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width, height} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
@@ -57,8 +57,8 @@ export const TypewriterRetype: React.FC<TypewriterRetypeProps> = (props) => {
   const charW = fontSize * 0.604;
   const finalText = text1.slice(0, keep) + text2;
   const totalW = finalText.length * charW;
-  const left = (1920 * unit - totalW) / 2;
-  const top = (1080 * unit - fontSize * 1.1) / 2;
+  const left = (width - totalW) / 2;
+  const top = (height - fontSize * 1.1) / 2;
 
   return (
     <AlphaSurface>

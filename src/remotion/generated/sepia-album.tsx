@@ -8,7 +8,7 @@ const PER_ITEM = 8; // 每张间隔（30fps 基准）
 
 export const SepiaAlbum: React.FC<SepiaAlbumProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
@@ -17,7 +17,7 @@ export const SepiaAlbum: React.FC<SepiaAlbumProps> = (props) => {
   const N = assets.length;
   if (N === 0) return null;
 
-  const imgW = Math.min(360 * unit, 1920 * unit * 0.72 / Math.max(1, Math.min(N, 3)));
+  const imgW = Math.min(360 * unit, width * 0.72 / Math.max(1, Math.min(N, 3)));
   const imgH = imgW * 0.78;
   const center = (N - 1) / 2;
 

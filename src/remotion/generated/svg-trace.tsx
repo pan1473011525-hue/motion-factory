@@ -10,14 +10,14 @@ const PEN = 0.045; // 笔头 dash 长度
 
 export const SvgTrace: React.FC<SvgTraceProps> = (props) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width, height} = useVideoConfig();
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
   const CW = 560 * unit;
   const CH = 380 * unit;
-  const CX = (1920 * unit - CW) / 2;
-  const CY = (1080 * unit - CH) / 2;
+  const CX = (width - CW) / 2;
+  const CY = (height - CH) / 2;
   const accent = props.accentColor;
   const titleSize = props.fontSize * unit;
 
