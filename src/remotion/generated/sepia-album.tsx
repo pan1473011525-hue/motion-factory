@@ -1,4 +1,4 @@
-// 老照片相册：sepia 滤镜 + 颗粒 + 印章水印 + 纸纹底，照片错峰淡入堆叠（自写）
+// 老照片相册：sepia 滤镜 + 颗粒 + 印章水印，照片错峰淡入堆叠（自写）
 import type {SepiaAlbumProps} from "../../templates/sepia-album/manifest";
 import {AlphaSurface, SafeArea, ThemeProvider, useCanvasUnit} from "../primitives";
 import {PhotoTile} from "../photo-tile";
@@ -24,11 +24,9 @@ export const SepiaAlbum: React.FC<SepiaAlbumProps> = (props) => {
   return (
     <AlphaSurface>
       <ThemeProvider preset={props.stylePreset} accent={props.accentColor}>
-        {/* 纸纹底 */}
-        <div style={{position: "absolute", inset: 0, background: "linear-gradient(160deg, #EFE6D3 0%, #E4D5B8 60%, #D9C7A6 100%)"}} />
         <SafeArea inset={0.05}>
           <div style={{position: "absolute", inset: 0, display: "flex", flexDirection: "column"}}>
-            {props.title && <div style={{fontSize: 44 * unit, fontWeight: 800, color: "rgba(70,56,40,0.9)", marginBottom: 18 * unit, fontFamily: "Georgia, serif"}}>{props.title}</div>}
+            {props.title && <div style={{fontSize: 44 * unit, fontWeight: 800, color: "rgba(245,239,228,0.92)", marginBottom: 18 * unit, fontFamily: "Georgia, serif"}}>{props.title}</div>}
             <div style={{flex: 1, position: "relative"}}>
               {assets.map((assetId, i) => {
                 const start = i * f(PER_ITEM);

@@ -278,7 +278,7 @@ export const composerComponents: ReadonlyArray<ComposerComponentDefinition> = [
     ],
   },
   {
-    id: "vintage-filter", name: "老照片滤镜", category: "layout", description: "怀旧叠加层：泛黄 tint + 纸纹 + 颗粒 + 印章，放在图片上方即可。", preview: "🎞",
+    id: "vintage-filter", name: "老照片滤镜", category: "layout", description: "怀旧叠加层：半透明泛黄 tint + 纸纹 + 颗粒 + 印章，放在图片上方即可。", preview: "🎞",
     defaultSize: {width: 1, height: 1},
     defaultProps: {intensity: 70, stampText: "归档", showStamp: true},
     schema: z.object({intensity: z.number().min(0).max(100), stampText: z.string().max(12), showStamp: z.boolean()}),
