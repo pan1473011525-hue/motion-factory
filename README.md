@@ -76,7 +76,7 @@ pnpm package:win
 - `release/Motioner-1.5.1-x64-windows-installer.exe`
 - `release/Motioner-integrity-windows-x64.json`
 
-未签名构建仅供测试和自用。公开分发前，macOS 需要 Developer ID、Hardened Runtime 和 Notarization；Windows 需要代码签名证书，否则可能触发 SmartScreen 安全提示。Windows 开发、打包和实机验收详见 [Windows 双端开发与打包](docs/WINDOWS_DEVELOPMENT.md)。
+未签名构建仅供测试和自用。公开分发前，macOS 需要 Developer ID、Hardened Runtime 和 Notarization；Windows 需要代码签名证书，否则可能触发 SmartScreen 安全提示。正式交付约束详见 [正式打包规则](docs/RELEASE_PACKAGING.md)，Windows 开发和实机验收详见 [Windows 双端开发与打包](docs/WINDOWS_DEVELOPMENT.md)。
 
 ## 仓库结构
 
@@ -99,6 +99,8 @@ docs/                     使用、模板开发、架构和验收文档
 - [用户手册](docs/USER_GUIDE.md)
 - [新增模板开发指南](docs/TEMPLATE_DEVELOPMENT.md)
 - [架构与数据格式](docs/ARCHITECTURE.md)
+- [正式打包规则](docs/RELEASE_PACKAGING.md)
+- [Windows 双端开发与打包](docs/WINDOWS_DEVELOPMENT.md)
 - [最终验收报告](docs/ACCEPTANCE_REPORT.md)
 - [更新记录](docs/CHANGELOG.md)
 - [第三方依赖与许可证说明](docs/THIRD_PARTY_NOTICES.md)
