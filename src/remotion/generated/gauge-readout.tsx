@@ -3,7 +3,7 @@
 // 改动：三个表盘目标值/标题/单位参数化；指针色参数化；背景透明（弃用灰阶占位底）；
 // 时间轴按 30fps 基准帧号换算；坐标系画布自适应。刻度/红区/扫针/回摆逻辑保留。
 import type {GaugeReadoutProps} from "../../templates/gauge-readout/manifest";
-import {AlphaSurface, ThemeProvider, useCanvasUnit} from "../primitives";
+import {AlphaSurface, ThemeProvider, useCanvasUnit, useResolvedMotionTheme} from "../primitives";
 import {Easing, interpolate, useCurrentFrame, useVideoConfig} from "remotion";
 
 const RED = "#7c2d12";
@@ -29,6 +29,7 @@ export const GaugeReadout: React.FC<GaugeReadoutProps> = (props) => {
   const CX = GA_W / 2;
   const CY = 240 * unit;
   const accent = props.accentColor;
+  const theme = useResolvedMotionTheme(props.stylePreset, accent);
   const values = [props.value1, props.value2, props.value3];
   const starts = [12, 16, 20];
 
@@ -51,13 +52,13 @@ export const GaugeReadout: React.FC<GaugeReadoutProps> = (props) => {
       <ThemeProvider preset={props.stylePreset} accent={accent}>
         <div style={{position: "absolute", inset: 0}}>
           {/* 标题 */}
-          <div style={{position: "absolute", top: 110 * unit, width: "100%", textAlign: "center", fontSize: 72 * unit, fontWeight: 800, letterSpacing: -1, color: "#F7F9FB"}}>
+          <div style={{position: "absolute", top: 110 * unit, width: "100%", textAlign: "center", fontSize: 72 * unit, fontWeight: 800, letterSpacing: -1, color: theme.ink}}>
             {props.title}
           </div>
           {/* 卡片 */}
           <div style={{
             position: "absolute", left: cardX, top: 300 * unit, width: CARD_W, height: CARD_H,
-            background: "rgba(20,26,34,0.9)", border: "2px solid rgba(255,255,255,0.14)", borderRadius: 14 * unit,
+            background: theme.surface, border: "2px solid rgba(255,255,255,0.14)", borderRadius: 14 * unit,
             boxSizing: "border-box", boxShadow: "0 2px 8px rgba(0,0,0,0.4)", padding: 32 * unit, display: "flex",
           }}>
             {values.map((rawTarget, i) => {
@@ -88,11 +89,11 @@ export const GaugeReadout: React.FC<GaugeReadoutProps> = (props) => {
                     <g transform={`rotate(${d.toFixed(3)} ${CX} ${CY})`}>
                       <line x1={tailX} y1={tailY} x2={tipX} y2={tipY} stroke={accent} strokeWidth={9 * unit} strokeLinecap="round" />
                     </g>
-                    <circle cx={CX} cy={CY} r={15 * unit} fill="rgba(10,14,20,0.9)" />
+                    <circle cx={CX} cy={CY} r={15 * unit} fill={theme.surface} />
                     <circle cx={CX} cy={CY} r={6 * unit} fill={accent} />
                   </svg>
                   <div style={{position: "absolute", left: 0, right: 0, top: 396 * unit, textAlign: "center", opacity: popOp, transform: `scale(${popScale.toFixed(4)})`}}>
-                    <span style={{fontFamily: "Helvetica, Arial, sans-serif", fontWeight: 800, fontSize: 62 * unit, color: "#F7F9FB"}}>{value}</span>
+                    <span style={{fontFamily: "Helvetica, Arial, sans-serif", fontWeight: 800, fontSize: 62 * unit, color: theme.ink}}>{value}</span>
                     <span style={{fontFamily: "Helvetica, Arial, sans-serif", fontWeight: 700, fontSize: 30 * unit, color: "rgba(255,255,255,0.5)", marginLeft: 8 * unit}}>{props.suffix}</span>
                   </div>
                 </div>
