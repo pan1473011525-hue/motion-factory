@@ -27,7 +27,12 @@ vendor/chrome-headless-shell-win32-x64/
   ...
 ```
 
-脚本固定 Remotion `4.0.507` 和 Chrome for Testing `149.0.7790.0`，下载完成后验证版本和关键文件。目录被 Git 忽略，换机、清理 vendor 或升级版本后必须重新执行。可通过 `MOTIONER_WINDOWS_COMPOSITOR_URL` 和 `MOTIONER_WINDOWS_CHROME_URL` 指向可信镜像，但发布前应核对来源与哈希。
+脚本固定 Remotion `4.0.507` 和 Chrome for Testing `149.0.7790.0`。准备完成后会逐文件验证整个目录，而不是只验证版本和三个入口文件：
+
+- Remotion compositor：29 个文件、49821927 字节、指纹 `a4ad229638378733532660d5c7ccaf8fd8defd32ab7dd6705797c424c0d38ed6`。
+- Chrome Headless Shell：291 个文件、282143444 字节、指纹 `98790f11875b8af1d8232602f9eae7d91f0a101f9f688b96c78618ca55155fb8`。
+
+目录被 Git 忽略，换机、清理 vendor 或升级版本后必须重新执行。可通过 `MOTIONER_WINDOWS_COMPOSITOR_URL` 和 `MOTIONER_WINDOWS_CHROME_URL` 指向可信镜像，但下载对象仍必须匹配项目锁定的上游压缩包哈希和解包后全目录指纹；镜像地址不能改变验收对象。
 
 Windows 安装包把 compositor 复制到 `resources/remotion-binaries`，把浏览器复制到 `resources/chrome-headless-shell`。应用运行时不会下载依赖，也不要求用户安装 Chrome、FFmpeg 或 FFprobe。
 
@@ -69,7 +74,7 @@ macOS 可以用 electron-builder 交叉构建 Windows x64 包；首次构建可�
 
 1. 原生依赖必须按目标平台准备，不能根据打包机的 `process.arch` 猜测。Windows compositor 独立 vendor，避免把 macOS 二进制误装进 Windows 包。
 2. Windows 可执行文件必须使用 `.exe`。运行时、媒体缓存、FFmpeg 元数据写入、FFprobe 校验和打包校验共用同一平台描述符。
-3. Chrome 压缩包不能只复制主程序；`.pak`、ICU、语言和图形库必须整目录保留，否则安装后首次导出才会崩溃。
+3. Chrome 压缩包不能只复制主程序；`.pak`、ICU、语言和图形库必须整目录保留，否则安装后首次导出才会崩溃。`prepare:win`、`afterPack` 和 `verify:package:win` 三处都会复核全目录指纹。
 4. Windows 文件名不能包含 `\\ / : * ? " < > |`，也不能以点或空格结尾；`CON`、`PRN`、`AUX`、`NUL`、`COM1-9`、`LPT1-9` 等保留名会自动加前缀。
 5. 快捷键默认使用 `Ctrl+S / Ctrl+Z / Ctrl+Shift+Z / Ctrl+D`，快捷键面板显示 Windows 键名；用户自定义映射继续保存在本机 localStorage，不写入项目文件。
 6. Windows 标题栏需要显式运行时图标，菜单默认隐藏但保留 `Ctrl+N/O/S` 等 accelerator；关闭按钮和 `Alt+F4` 都进入同一未保存确认流程。

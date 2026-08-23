@@ -60,6 +60,11 @@ import {archiveStackManifest} from "./archive-stack/manifest";
 import {bookShelfManifest} from "./book-shelf/manifest";
 import {documentCardManifest} from "./document-card/manifest";
 import {sepiaAlbumManifest} from "./sepia-album/manifest";
+import {INSTALLED_CHINA_MAP_ARTWORK} from "../../packages/china-map-data/src";
+import {
+  chinaProvinceMapManifest,
+  chinaProvinceMapModuleManifests,
+} from "./china-province-map/manifest";
 // motioner-scaffold:manifest-imports
 
 export type AnyTemplateManifest = TemplateManifest<Record<string, unknown>>;
@@ -69,6 +74,9 @@ const eraseManifestType = <Props extends Record<string, unknown>>(
 ): AnyTemplateManifest => manifest as unknown as AnyTemplateManifest;
 
 export const templateCatalog: ReadonlyArray<AnyTemplateManifest> = [
+  ...(INSTALLED_CHINA_MAP_ARTWORK
+    ? [chinaProvinceMapManifest, ...chinaProvinceMapModuleManifests].map(eraseManifestType)
+    : []),
   eraseManifestType(statCounterManifest),
   eraseManifestType(dualMetricManifest),
   eraseManifestType(horizontalRankingManifest),

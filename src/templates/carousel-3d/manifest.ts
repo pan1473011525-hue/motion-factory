@@ -1,9 +1,9 @@
 import {zColor} from "@remotion/zod-types";
 import {z} from "zod";
-import {defineTemplateManifest} from "../../../packages/template-sdk/src";
+import {compatibleMediaPlacementSchema, createMediaPlacement, defineTemplateManifest} from "../../../packages/template-sdk/src";
 
 export const carousel_3dSchema = z.object({
-  asset1: z.string(), asset2: z.string(), asset3: z.string(), asset4: z.string(), asset5: z.string(), asset6: z.string(), asset7: z.string(), asset8: z.string(),
+  asset1: compatibleMediaPlacementSchema, asset2: compatibleMediaPlacementSchema, asset3: compatibleMediaPlacementSchema, asset4: compatibleMediaPlacementSchema, asset5: compatibleMediaPlacementSchema, asset6: compatibleMediaPlacementSchema, asset7: compatibleMediaPlacementSchema, asset8: compatibleMediaPlacementSchema,
   speed: z.number().min(0.5).max(2),
   radius: z.number().min(120).max(300),
   accentColor: zColor(),
@@ -14,7 +14,7 @@ export type Carousel3dProps = z.infer<typeof carousel_3dSchema>;
 export const carousel3dManifest = defineTemplateManifest<Carousel3dProps>({
   id: "carousel-3d", compositionId: "Carousel3d", version: "1.0.0", name: "3D轮播", category: "media",
   tags: ["3D", "轮播", "圆环", "画廊"], description: "多张图片排成 3D 圆环匀速自转的立体轮播。", schema: carousel_3dSchema,
-  defaultProps: {asset1: "", asset2: "", asset3: "", asset4: "", asset5: "", asset6: "", asset7: "", asset8: "", speed: 1, radius: 190, accentColor: "#47A7FF", stylePreset: "editorial"},
+  defaultProps: {asset1: createMediaPlacement(), asset2: createMediaPlacement(), asset3: createMediaPlacement(), asset4: createMediaPlacement(), asset5: createMediaPlacement(), asset6: createMediaPlacement(), asset7: createMediaPlacement(), asset8: createMediaPlacement(), speed: 1, radius: 190, accentColor: "#47A7FF", stylePreset: "editorial"},
   fields: [
     {key: "speed", label: "旋转速度", section: "layout", control: "number", min: 0.5, max: 2, step: 0.1},
     {key: "radius", label: "环绕半径", section: "layout", control: "number", min: 120, max: 300, step: 1},

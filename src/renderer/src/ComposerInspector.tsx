@@ -9,7 +9,9 @@ import type {InspectorField, InspectorSection} from "../../../packages/template-
 import {Eye, EyeOff, Lock, LockOpen, RotateCcw, X} from "lucide-react";
 import {composerEasingPresets, getComposerEasingFunction, getComposerEasingPreset} from "../../composer/easing";
 import {composerComponentSupportsContentEasing, getComposerComponent, motionPresets} from "../../composer/registry";
-import {FieldControl} from "./Inspector";
+import {getTemplateManifest, type AnyTemplateManifest} from "../../templates/catalog";
+import {isChinaProvinceMapTemplateId} from "../../templates/china-province-map/manifest";
+import {FieldControl, Inspector} from "./Inspector";
 import {InspectorGroup} from "./InspectorGroup";
 import {CompactPairControl, CompactPropertyRow, RangeNumberControl} from "./PropertyControls";
 import {Select} from "./Select";
@@ -27,6 +29,44 @@ const orderedSections: InspectorSection[] = ["content", "data", "source", "layou
 const clamp = (value: number, minimum: number, maximum: number): number => Math.min(maximum, Math.max(minimum, value));
 const percent = (value: number): number => Number((value * 100).toFixed(2));
 export type ComposerInspectorView = "basic" | "motion";
+
+type MapTemplateSnapshot = {
+  manifest: AnyTemplateManifest;
+  props: Record<string, unknown>;
+};
+
+export const getComposerMapTemplateSnapshot = (node: ComposerNode | null): MapTemplateSnapshot | null => {
+  if (!node || node.componentId !== "template") return null;
+  const templateId = typeof node.props.templateId === "string" ? node.props.templateId : "";
+  if (!isChinaProvinceMapTemplateId(templateId)) return null;
+  try {
+    const manifest = getTemplateManifest(templateId);
+    const rawProps = typeof node.props.templateProps === "object" && node.props.templateProps !== null
+      ? node.props.templateProps as Record<string, unknown>
+      : {};
+    const parsed = manifest.schema.safeParse(rawProps);
+    return {manifest, props: parsed.success ? parsed.data : rawProps};
+  } catch {
+    return null;
+  }
+};
+
+export const updateComposerTemplateSnapshotProp = (
+  node: ComposerNode,
+  key: string,
+  value: unknown,
+): ComposerNode => ({
+  ...node,
+  props: {
+    ...node.props,
+    templateProps: {
+      ...(typeof node.props.templateProps === "object" && node.props.templateProps !== null
+        ? node.props.templateProps as Record<string, unknown>
+        : {}),
+      [key]: value,
+    },
+  },
+});
 
 const MotionSelect: React.FC<{
   label: string;
@@ -83,6 +123,7 @@ export const ComposerInspector: React.FC<{
   const updateProp = (key: string, value: unknown): void => onChange({...node, props: {...node.props, [key]: value}});
   const mix = node.motion.mix ?? {enter: 1, exit: 1, loop: 1};
   const supportsContentEasing = composerComponentSupportsContentEasing(node.componentId);
+  const mapTemplateSnapshot = getComposerMapTemplateSnapshot(node);
 
   return <>{tabs}{view === "basic" ? <>
     <InspectorGroup title="图层" defaultOpen className="node-identity-editor">
@@ -98,13 +139,25 @@ export const ComposerInspector: React.FC<{
     {orderedSections.map((section) => {
       const fields = definition.fields.filter((field) => field.section === section);
       if (fields.length === 0) return null;
-      return <InspectorGroup title={sectionLabels[section]} key={section} defaultOpen>{fields.map((field) => <label className={`field field-${field.control}`} key={field.key}><span>{field.label}</span><FieldControl field={field} value={node.props[field.key]} defaultValue={definition.defaultProps[field.key]} assets={assets} onChange={(value) => updateProp(field.key, value)} onPickMedia={() => onPickMedia(field as Extract<InspectorField, {control: "media"}>)} />{field.help && <small className="field-help">{field.help}</small>}</label>)}</InspectorGroup>;
+      return <InspectorGroup title={sectionLabels[section]} key={section} defaultOpen>{fields.map((field) => {
+        const Wrapper = field.control === "media" ? "div" : "label";
+        return <Wrapper className={`field field-${field.control}`} key={field.key}><span>{field.label}</span><FieldControl field={field} value={node.props[field.key]} defaultValue={definition.defaultProps[field.key]} assets={assets} onChange={(value) => updateProp(field.key, value)} onPickMedia={() => onPickMedia(field as Extract<InspectorField, {control: "media"}>)} />{field.help && <small className="field-help">{field.help}</small>}</Wrapper>;
+      })}</InspectorGroup>;
     })}
+    {mapTemplateSnapshot && <div className="composer-map-template-editor">
+      <Inspector
+        manifest={mapTemplateSnapshot.manifest}
+        props={mapTemplateSnapshot.props}
+        assets={assets}
+        onChange={(key, value) => onChange(updateComposerTemplateSnapshotProp(node, key, value))}
+        onPickMedia={onPickMedia}
+      />
+    </div>}
     <InspectorGroup title="时间" className="timing-editor">
       <CompactPropertyRow label="开始帧"><RangeNumberControl ariaLabel="开始帧" value={node.timing.from} min={0} max={Math.max(0, projectDurationInFrames - 1)} resetValue={0} onChange={(from) => updateTiming({from, durationInFrames: Math.min(node.timing.durationInFrames, projectDurationInFrames - from)})} /></CompactPropertyRow>
       <CompactPropertyRow label="持续帧" help={`结束于第 ${node.timing.from + node.timing.durationInFrames - 1} 帧`}><RangeNumberControl ariaLabel="持续帧" value={node.timing.durationInFrames} min={1} max={Math.max(1, projectDurationInFrames - node.timing.from)} resetValue={Math.max(1, projectDurationInFrames - node.timing.from)} onChange={(durationInFrames) => updateTiming({durationInFrames})} /></CompactPropertyRow>
     </InspectorGroup>
-    {node.componentId === "template" && <InspectorGroup title="模板快照" className="template-node-summary"><dl><div><dt>模板</dt><dd>{String(node.props.templateId ?? "")}</dd></div><div><dt>参数</dt><dd>{Object.keys((node.props.templateProps as Record<string, unknown>) ?? {}).length} 项</dd></div></dl><small className="field-help">模板在转换时被冻结为参数快照。可继续移动、缩放、定时和添加动效。</small></InspectorGroup>}
+    {node.componentId === "template" && <InspectorGroup title={mapTemplateSnapshot ? "地图快照" : "模板快照"} className="template-node-summary"><dl><div><dt>模板</dt><dd>{String(node.props.templateId ?? "")}</dd></div><div><dt>参数</dt><dd>{Object.keys((node.props.templateProps as Record<string, unknown>) ?? {}).length} 项</dd></div></dl><small className="field-help">{mapTemplateSnapshot ? "地图边界、法定名称文本、来源和审图号保持只读；上方仅开放模板清单允许的内容、样式与动画参数。" : "模板在转换时被冻结为参数快照。可继续移动、缩放、定时和添加动效。"}</small></InspectorGroup>}
   </> : <>
     <InspectorGroup title="整体动效" defaultOpen className="node-motion-editor">
       <CompactPropertyRow label="整体强度"><RangeNumberControl ariaLabel="整体强度" value={node.motion.intensity} min={0} max={2} step={0.05} resetValue={1} onChange={(intensity) => updateMotion({intensity})} /></CompactPropertyRow>

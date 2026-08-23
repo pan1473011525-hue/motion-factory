@@ -1,0 +1,11 @@
+{
+  "name": "@motioner/china-map-data",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@noble/hashes": "2.3.0",
+    "zod": "4.4.3"
+  }
+}

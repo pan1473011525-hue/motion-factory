@@ -6,7 +6,7 @@ Motioner 是一款面向 Apple Silicon macOS 与 Windows x64 的本地透明动�
 
 ## 已交付能力
 
-- 56 个生产模板；1.2 新增透明测试卡、路线地图、多折线、堆叠柱、新闻标题、体育比分、画面标注、素材轮播、前后对照和自适应分屏；1.4 新增 24 个内置模板（8 个转场遮罩 + 4 个花式排版 + 12 个数据/资料/字幕/效果，源自 Apache-2.0 的 video-shotcraft）；1.5 新增 10 个图片展示模板（九宫格拼贴、瀑布流、卡片横流、3D 轮播、聚光强调、动态相框、档案堆叠、书封墙、文献卡片、老照片相册）。
+- 56 个通用生产模板；安装合规地图数据后额外注册 1 个中国全图模板和 34 个省级行政单位独立地图模板。1.2 新增透明测试卡、路线地图、多折线、堆叠柱、新闻标题、体育比分、画面标注、素材轮播、前后对照和自适应分屏；1.4 新增 24 个内置模板；1.5 新增 10 个图片展示模板。
 - 双工作流：保留模板快速生成，并新增自由编排画布；模板可一键冻结为可移动、缩放和定时的场景图层。
 - 22 个基础组件：标题、正文、数据数字、矩形、圆形、分隔线、图片、视频、引语、标签、进度条、注释卡、人名条、迷你柱图、列表逐项、卡片堆叠、骨架屏、SVG描边、里程表数字、动效动画、老照片滤镜和模板场景。
 - 16 个帧驱动动效预设，覆盖入场、退场与持续动效；可点击阶段按钮勾选，也可拖到时间线素材条的左、中、右区域应用。
@@ -51,6 +51,12 @@ pnpm test:cancel
 pnpm test:production
 ```
 
+### 中国省级地图动画
+
+仓库已包含中国省级行政区地图的不可编辑几何渲染、34 区数据选择、采用阿尔伯斯等面积圆锥投影的无透视正俯视全图、34 个全图坐标拼接模块、34 张自动取景的省级独立地图，以及东北/华北/华中/东南/西南/西北六大业务区域。模板库和自由 Composer 组件库都单列“地图”分类；中国全图和省级独立地图可从 Composer 左栏直接点击或拖入画布，作为封装模板进入自由编排。用户可编辑整个地图图层的位置、尺寸、旋转、时序与动效，并可显示或隐藏行政区名称图层，但不能编辑行政区路径、法定名称文本、来源或审图号。导出 `.motioner.json` 保存每个地图图层的范围、名称可见状态、活动省级单位、整体变换、时序、来源、审图号、各级哈希、内容指纹和最终成片法务审核要求。
+
+当前 macOS 测试阶段可运行 `pnpm china-map:prepare-development -- --for-internal-development` 从天地图官方接口生成固定本地快照，再用 `pnpm visual:china-map-views` 生成 9 种视图/模块静帧、`pnpm visual:china-map-development` 目视检查三画幅三动画、`pnpm visual:china-map-determinism` 验证两轮 27 张 PNG 逐字节一致，并用 `pnpm package:dmg:china-map-test` 生成专用内部测试 DMG。正式发布仍只接受可追溯的受控数据包；测试槽不得冒充正式数据或进入正式发布包。完整规则见 [中国地图合规与开发门禁](docs/CHINA_MAP_COMPLIANCE.md)。
+
 构建 macOS 目录包和 DMG：
 
 ```bash
@@ -83,6 +89,7 @@ pnpm package:win
 ```text
 packages/project-model/   项目、画布、分数帧率、动画设置
 packages/template-sdk/    模板协议、迁移、时长模式和校验
+packages/china-map-data/  中国地图数据包、34 区、不可变要素、来源与哈希门禁
 src/main/                 Electron 生命周期、文件服务、队列、日志、渲染调度
 src/preload/              contextBridge 白名单 API
 src/renderer/             React 工作台和动态检查器
@@ -99,6 +106,7 @@ docs/                     使用、模板开发、架构和验收文档
 - [用户手册](docs/USER_GUIDE.md)
 - [新增模板开发指南](docs/TEMPLATE_DEVELOPMENT.md)
 - [架构与数据格式](docs/ARCHITECTURE.md)
+- [中国地图合规与开发门禁](docs/CHINA_MAP_COMPLIANCE.md)
 - [正式打包规则](docs/RELEASE_PACKAGING.md)
 - [Windows 双端开发与打包](docs/WINDOWS_DEVELOPMENT.md)
 - [最终验收报告](docs/ACCEPTANCE_REPORT.md)

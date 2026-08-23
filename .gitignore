@@ -4,6 +4,10 @@ build
 dist
 .DS_Store
 .env
+docs/compliance/china-map/private/
+resources/china-map-compliance-private-key.pem
+*.china-map-private-key.pem
+packages/china-map-data/development/source-response.geojson
 
 # Ignore the output video from Git but not videos you import into src/.
 out

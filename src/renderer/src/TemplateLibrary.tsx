@@ -2,11 +2,23 @@ import {Player} from "@remotion/player";
 import {useMemo, useState} from "react";
 import {Star} from "lucide-react";
 import {templateCatalog, type AnyTemplateManifest} from "../../templates/catalog";
+import {isChinaProvinceMapTemplateId} from "../../templates/china-province-map/manifest";
 import {MotionerComposition} from "../../templates/runtime";
 
-type CategoryFilter = "all" | "data" | "chart" | "information" | "subtitle" | "transition" | "media" | "favorite" | "recent";
+type CategoryFilter = "all" | "map" | "data" | "chart" | "information" | "subtitle" | "transition" | "media" | "favorite" | "recent";
 
-const categoryLabels: Record<CategoryFilter, string> = {all: "全部", data: "数据", chart: "图表", information: "资料", subtitle: "字幕", transition: "转场", media: "素材", favorite: "收藏", recent: "最近"};
+const categoryLabels: Record<CategoryFilter, string> = {all: "全部", map: "地图", data: "数据", chart: "图表", information: "资料", subtitle: "字幕", transition: "转场", media: "素材", favorite: "收藏", recent: "最近"};
+
+const matchesTemplateCategory = (
+  candidate: AnyTemplateManifest,
+  category: CategoryFilter,
+  favorites: string[],
+  recentTemplates: string[],
+): boolean => category === "all"
+  || (category === "map" ? isChinaProvinceMapTemplateId(candidate.id) : false)
+  || (category === "favorite" ? favorites.includes(candidate.id) : false)
+  || (category === "recent" ? recentTemplates.includes(candidate.id) : false)
+  || candidate.category === category;
 
 const formatMinimumDuration = (frames: number): string => {
   const seconds = frames / 30;
@@ -26,7 +38,7 @@ export const TemplateLibrary: React.FC<{
   const filteredTemplates = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("zh-CN");
     const filtered = templateCatalog.filter((candidate) => {
-      const matchesCategory = category === "all" || (category === "favorite" ? favorites.includes(candidate.id) : false) || (category === "recent" ? recentTemplates.includes(candidate.id) : false) || candidate.category === category;
+      const matchesCategory = matchesTemplateCategory(candidate, category, favorites, recentTemplates);
       const haystack = [candidate.name, candidate.description, ...candidate.tags].join(" ").toLocaleLowerCase("zh-CN");
       return matchesCategory && (!normalizedQuery || haystack.includes(normalizedQuery));
     });
@@ -47,7 +59,7 @@ export const TemplateLibrary: React.FC<{
               </span>
               <span className="template-copy">
                 <strong>{candidate.name}</strong>
-                <span className="template-meta"><span>{categoryLabels[candidate.category]}</span><span>{formatMinimumDuration(candidate.capabilities.minDurationFrames)}</span></span>
+                <span className="template-meta"><span>{isChinaProvinceMapTemplateId(candidate.id) ? "地图" : categoryLabels[candidate.category]}</span><span>{formatMinimumDuration(candidate.capabilities.minDurationFrames)}</span></span>
               </span>
             </button>
             <button className={`favorite-button ${favorites.includes(candidate.id) ? "favorite-active" : ""}`} type="button" aria-label={favorites.includes(candidate.id) ? "取消收藏" : "收藏模板"} onClick={() => onToggleFavorite(candidate.id)}><Star fill={favorites.includes(candidate.id) ? "currentColor" : "none"} /></button>

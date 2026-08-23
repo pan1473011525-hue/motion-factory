@@ -22,6 +22,7 @@ import {
   useMotionSettings,
   useProjectFontFamily,
 } from "../remotion/primitives";
+import {normalizeMediaPlacement} from "../../packages/template-sdk/src";
 
 const asString = (value: unknown, fallback = ""): string => typeof value === "string" ? value : fallback;
 const asNumber = (value: unknown, fallback = 0): number => typeof value === "number" && Number.isFinite(value) ? value : fallback;
@@ -127,7 +128,9 @@ const ComponentContent: React.FC<{node: ComposerNode; unit: number}> = ({node, u
   }
 
   if (node.componentId === "image" || node.componentId === "video") {
-    return <MediaSlot assetId={asString(props.assetId)} fit={asString(props.fit, "cover") as "cover" | "contain" | "fill"} radius={asNumber(props.radius) * unit} playbackRate={asNumber(props.playbackRate, 1)} playbackMode={asBoolean(props.loop, true) ? "loop" : "hold"} trimBeforeFrames={asNumber(props.trimBeforeFrames, 0)} label={node.componentId === "image" ? "选择图片素材" : "选择视频素材"} />;
+    const media = normalizeMediaPlacement(props.assetId);
+    if (typeof props.assetId === "string") media.fit = asString(props.fit, "cover") as "cover" | "contain" | "fill";
+    return <MediaSlot assetId={media} radius={asNumber(props.radius) * unit} playbackRate={asNumber(props.playbackRate, 1)} playbackMode={asBoolean(props.loop, true) ? "loop" : "hold"} trimBeforeFrames={asNumber(props.trimBeforeFrames, 0)} label={node.componentId === "image" ? "选择图片素材" : "选择视频素材"} />;
   }
 
   if (node.componentId === "quote") return <div style={{...full, display: "flex", flexDirection: "column", justifyContent: "center", color: asString(props.color), fontFamily, borderLeft: `${8 * unit}px solid ${asString(props.accentColor)}`, paddingLeft: 34 * unit}}><div style={{fontSize: 48 * unit, lineHeight: 1.25, fontWeight: 620}}>“{asString(props.quote)}”</div><div style={{marginTop: 26 * unit, fontSize: 27 * unit, fontWeight: 650}}>{asString(props.author)}</div><div style={{marginTop: 6 * unit, color: "rgba(244,247,251,0.62)", fontSize: 22 * unit}}>{asString(props.role)}</div></div>;

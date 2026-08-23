@@ -6,6 +6,7 @@ import type {SpotlightPhotoProps} from "../../templates/spotlight-photo/manifest
 import {AlphaSurface, ThemeProvider, useCanvasUnit} from "../primitives";
 import {PhotoTile} from "../photo-tile";
 import {Easing, interpolate, useCurrentFrame, useVideoConfig} from "remotion";
+import {getMediaAssetId} from "../../../packages/template-sdk/src";
 
 const SWEEP_END = 110; // 两个来回结束（30fps 基准）
 const REVEAL_END = 125; // 提亮完成
@@ -18,7 +19,7 @@ export const SpotlightPhoto: React.FC<SpotlightPhotoProps> = (props) => {
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
-  const rawAssets = [props.asset1, props.asset2, props.asset3].filter(Boolean);
+  const rawAssets = [props.asset1, props.asset2, props.asset3].filter((asset) => getMediaAssetId(asset));
   const assets = rawAssets.length > 0 ? rawAssets : ["", "", ""];
   const W = width;
   const H = height;

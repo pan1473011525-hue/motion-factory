@@ -24,6 +24,21 @@ describe("motion project model", () => {
     expect(parseMotionProjectJson(serializeMotionProject(project))).toEqual(project);
   });
 
+  it("persists optional source dimensions for media-aware layouts", () => {
+    const project = createFixture();
+    project.assets.push({
+      id: "asset-1",
+      kind: "image",
+      path: "/tmp/photo.jpg",
+      width: 4032,
+      height: 3024,
+    });
+    expect(parseMotionProjectJson(serializeMotionProject(project)).assets[0]).toMatchObject({
+      width: 4032,
+      height: 3024,
+    });
+  });
+
   it("uses rational frame rates for duration calculations", () => {
     const project = createFixture();
     project.canvas.fps = {numerator: 30_000, denominator: 1_001};
@@ -103,6 +118,30 @@ describe("motion project model", () => {
     expect(motion.enterEasing).toBe("spring-snappy");
     expect(motion.contentEasing).toBe("expo-out");
     expect(motion.exitEasing).toBe("expo-out");
+  });
+
+  it("migrates legacy Composer media ids into per-slot placements", () => {
+    const project = createFixture();
+    project.editorMode = "composer";
+    project.composition.nodes = [{
+      id: "legacy-image",
+      name: "旧图片",
+      componentId: "image",
+      transform: {x: 0.1, y: 0.1, width: 0.4, height: 0.3, rotation: 0, anchorX: 0.5, anchorY: 0.5, opacity: 1, zIndex: 0},
+      timing: {from: 0, durationInFrames: 90},
+      motion: {enter: "fade", enterDuration: 15, enterEasing: "smooth-out", contentEasing: "smooth-in-out", exit: "fade", exitDuration: 15, exitEasing: "smooth-in", loop: "none", intensity: 1, mix: {enter: 1, exit: 1, loop: 1}},
+      props: {assetId: "asset-1", fit: "contain", radius: 0},
+      hidden: false,
+      locked: false,
+    }];
+    const parsed = parseMotionProjectJson(serializeMotionProject(project));
+    expect(parsed.composition.nodes[0].props.assetId).toEqual({
+      assetId: "asset-1",
+      fit: "contain",
+      focalX: 50,
+      focalY: 50,
+      scale: 1,
+    });
   });
 
   it("persists a semi-transparent custom template surface", () => {

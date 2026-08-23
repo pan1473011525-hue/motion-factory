@@ -1,10 +1,10 @@
 import {zColor} from "@remotion/zod-types";
 import {z} from "zod";
-import {defineTemplateManifest} from "../../../packages/template-sdk/src";
+import {compatibleMediaPlacementSchema, createMediaPlacement, defineTemplateManifest} from "../../../packages/template-sdk/src";
 
 export const photo_row_stripSchema = z.object({
   title: z.string().max(36),
-  asset1: z.string(), asset2: z.string(), asset3: z.string(), asset4: z.string(), asset5: z.string(), asset6: z.string(), asset7: z.string(), asset8: z.string(),
+  asset1: compatibleMediaPlacementSchema, asset2: compatibleMediaPlacementSchema, asset3: compatibleMediaPlacementSchema, asset4: compatibleMediaPlacementSchema, asset5: compatibleMediaPlacementSchema, asset6: compatibleMediaPlacementSchema, asset7: compatibleMediaPlacementSchema, asset8: compatibleMediaPlacementSchema,
   targetRowHeight: z.number().min(150).max(400),
   gap: z.number().min(0).max(40),
   radius: z.number().min(0).max(40),
@@ -16,7 +16,7 @@ export type PhotoRowStripProps = z.infer<typeof photo_row_stripSchema>;
 export const photoRowStripManifest = defineTemplateManifest<PhotoRowStripProps>({
   id: "photo-row-strip", compositionId: "PhotoRowStrip", version: "1.0.0", name: "卡片横流", category: "media",
   tags: ["横排", "卡片", "轮播", "多图"], description: "多张图片等宽横排，依次从左向右滑入。", schema: photo_row_stripSchema,
-  defaultProps: {title: "", asset1: "", asset2: "", asset3: "", asset4: "", asset5: "", asset6: "", asset7: "", asset8: "", targetRowHeight: 260, gap: 12, radius: 10, accentColor: "#47A7FF", stylePreset: "editorial"},
+  defaultProps: {title: "", asset1: createMediaPlacement(), asset2: createMediaPlacement(), asset3: createMediaPlacement(), asset4: createMediaPlacement(), asset5: createMediaPlacement(), asset6: createMediaPlacement(), asset7: createMediaPlacement(), asset8: createMediaPlacement(), targetRowHeight: 260, gap: 12, radius: 10, accentColor: "#47A7FF", stylePreset: "editorial"},
   fields: [
     {key: "title", label: "标题", section: "content", control: "text", maxLength: 36},
     {key: "targetRowHeight", label: "行高", section: "layout", control: "number", min: 150, max: 400, step: 1, unit: "px"},

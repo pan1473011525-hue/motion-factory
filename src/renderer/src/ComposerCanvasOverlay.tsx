@@ -39,6 +39,12 @@ const readDraggedComponent = (event: React.DragEvent): ComposerComponentId | nul
 const isComponentDrag = (event: React.DragEvent): boolean =>
   Array.from(event.dataTransfer.types).includes("application/x-motioner-component");
 
+const isTemplateDrag = (event: React.DragEvent): boolean =>
+  Array.from(event.dataTransfer.types).includes("application/x-motioner-template");
+
+const readDraggedTemplate = (event: React.DragEvent): string | null =>
+  event.dataTransfer.getData("application/x-motioner-template") || null;
+
 const isMotionDrag = (event: React.DragEvent): boolean =>
   Array.from(event.dataTransfer.types).includes("application/x-motioner-motion-preset");
 
@@ -55,8 +61,9 @@ export const ComposerCanvasOverlay: React.FC<{
   onPreview: (composition: ComposerComposition | null) => void;
   onCommit: (composition: ComposerComposition) => void;
   onAdd: (componentId: ComposerComponentId, position: {x: number; y: number}) => void;
+  onAddTemplate: (templateId: string, position: {x: number; y: number}) => void;
   onApplyMotion: (nodeId: string, presetId: ComposerMotionPresetId, phase: MotionDropPhase) => void;
-}> = ({composition, selectedNodeId, currentFrame, onSelect, onPreview, onCommit, onAdd, onApplyMotion}) => {
+}> = ({composition, selectedNodeId, currentFrame, onSelect, onPreview, onCommit, onAdd, onAddTemplate, onApplyMotion}) => {
   const overlayRef = useRef<HTMLDivElement>(null);
   const pointerRef = useRef<PointerSession | null>(null);
   const [componentDropPosition, setComponentDropPosition] = useState<{x: number; y: number} | null>(null);
@@ -134,7 +141,7 @@ export const ComposerCanvasOverlay: React.FC<{
     onPointerUp={endPointer}
     onPointerCancel={endPointer}
     onDragOver={(event) => {
-      if (!isComponentDrag(event)) return;
+      if (!isComponentDrag(event) && !isTemplateDrag(event)) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = "copy";
       const bounds = event.currentTarget.getBoundingClientRect();
@@ -148,7 +155,9 @@ export const ComposerCanvasOverlay: React.FC<{
       setComponentDropPosition(null);
     }}
     onDrop={(event) => {
+      const templateId = readDraggedTemplate(event);
       const componentId = readDraggedComponent(event);
+      if (!templateId && !componentId) return;
       event.preventDefault();
       event.stopPropagation();
       const bounds = event.currentTarget.getBoundingClientRect();
@@ -157,7 +166,8 @@ export const ComposerCanvasOverlay: React.FC<{
         y: clamp((event.clientY - bounds.top) / Math.max(1, bounds.height), 0, 1),
       };
       setComponentDropPosition(null);
-      if (componentId) onAdd(componentId, position);
+      if (templateId) onAddTemplate(templateId, position);
+      else if (componentId) onAdd(componentId, position);
     }}
   >
     {componentDropPosition && <div className="composer-component-drop" style={{left: `${componentDropPosition.x * 100}%`, top: `${componentDropPosition.y * 100}%`}} aria-hidden="true"><span>在此创建</span></div>}

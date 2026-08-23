@@ -4,6 +4,7 @@ import {createReadStream, existsSync} from "node:fs";
 import {cp, mkdtemp, mkdir, readFile, rm, stat, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {basename, dirname, join} from "node:path";
+import {OFFLINE_RUNTIME_EXPECTATIONS, assertRuntimeDirectoryIntegrity} from "./offline-runtime-integrity.mjs";
 
 const root = join(import.meta.dirname, "..");
 const runtimeCache = join(root, "vendor", ".runtime-cache");
@@ -48,7 +49,13 @@ const compositorIsReady = async () => {
   for (const path of required) if (!await isNonEmptyFile(path)) return false;
   try {
     const manifest = JSON.parse(await readFile(join(compositorDestination, "package.json"), "utf8"));
-    return manifest.version === compositorVersion;
+    if (manifest.version !== compositorVersion) return false;
+    await assertRuntimeDirectoryIntegrity(
+      compositorDestination,
+      OFFLINE_RUNTIME_EXPECTATIONS["win32-x64-remotion"],
+      `Windows Remotion compositor ${compositorVersion}`,
+    );
+    return true;
   } catch {
     return false;
   }
@@ -58,7 +65,13 @@ const browserIsReady = async () => {
   if (!await isNonEmptyFile(join(chromeDestination, "chrome-headless-shell.exe"))) return false;
   if (!await isNonEmptyFile(join(chromeDestination, "icudtl.dat"))) return false;
   try {
-    return (await readFile(versionFile, "utf8")).trim() === chromeVersion;
+    if ((await readFile(versionFile, "utf8")).trim() !== chromeVersion) return false;
+    await assertRuntimeDirectoryIntegrity(
+      chromeDestination,
+      OFFLINE_RUNTIME_EXPECTATIONS["win32-x64-chrome"],
+      `Windows Headless Chrome ${chromeVersion}`,
+    );
+    return true;
   } catch {
     return false;
   }

@@ -70,6 +70,8 @@ const api: MotionerApi = {
     ipcRenderer.send("app:renderer-error", report),
   selectMedia: (request: MediaSelectionRequest) =>
     ipcRenderer.invoke("media:select", request),
+  selectMediaBatch: (request: MediaSelectionRequest) =>
+    ipcRenderer.invoke("media:select-batch", request),
   selectFont: () => ipcRenderer.invoke("font:select"),
   collectProjectAssets: (request: ProjectWriteRequest): Promise<CollectAssetsResult> =>
     ipcRenderer.invoke("assets:collect", request),

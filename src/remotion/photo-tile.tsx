@@ -1,16 +1,17 @@
 // 图片展示模板的媒体占位块：有素材渲染 MediaSlot，无素材显示带序号的美观渐变块，
 // 保证模板库预览与播放时布局/动效完整可见（填图后自动替换为真实图片）。
 import type {CSSProperties} from "react";
+import {getMediaAssetId, type MediaPlacementInput} from "../../packages/template-sdk/src";
 import {MediaSlot} from "./primitives";
 
 export const PhotoTile: React.FC<{
-  assetId: string;
+  assetId: MediaPlacementInput;
   index: number;
   label?: string;
   accent?: string;
   style?: CSSProperties;
 }> = ({assetId, index, label, style}) => {
-  if (assetId) {
+  if (getMediaAssetId(assetId)) {
     return <MediaSlot assetId={assetId} radius={0} label={label ?? `图片 ${index + 1}`} />;
   }
   // 占位：按序号变化的渐变 + 居中序号

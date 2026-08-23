@@ -18,7 +18,11 @@ import {
   parseMotionProject,
   type MotionProject,
 } from "../../packages/project-model/src";
-import {validateTemplateAssets, validateTemplateDuration} from "../../packages/template-sdk/src";
+import {
+  validateTemplateAssets,
+  validateTemplateDuration,
+  validateTemplateExport,
+} from "../../packages/template-sdk/src";
 import {
   batchRenderStartRequestSchema,
   parameterPresetCollectionSchema,
@@ -45,6 +49,7 @@ import {getExportPreset} from "../shared/export-presets";
 import {estimateExportBytes} from "../shared/export-estimate";
 import {createDefaultProject} from "../shared/default-project";
 import {getTemplateManifest, upgradeProjectTemplate} from "../templates/catalog";
+import {chinaProvinceMapManifest} from "../templates/china-province-map/manifest";
 import {validateComposerComposition} from "../composer/registry";
 import {writeAppLog} from "./logger";
 import {fingerprintFile} from "./asset-fingerprint";
@@ -146,11 +151,22 @@ const prepareProjectForRender = (input: MotionProject): QueuedRenderJob["project
     for (const node of project.composition.nodes) {
       if (node.componentId !== "template") continue;
       const manifest = getTemplateManifest(String(node.props.templateId ?? ""));
+      if (manifest.composerAllowed === false) {
+        throw new Error(`${node.name}：${manifest.name} 不允许放入自由合成器，以免缩放或裁切主权要素`);
+      }
       const props = manifest.schema.parse(node.props.templateProps);
       const durationError = validateTemplateDuration(manifest, node.timing.durationInFrames, fps);
       if (durationError) throw new Error(`${node.name}：${durationError}`);
       const assetError = validateTemplateAssets(manifest, props, project.assets);
       if (assetError) throw new Error(`${node.name}：${assetError}`);
+      const exportError = validateTemplateExport(manifest, props, {
+        width: project.canvas.width,
+        height: project.canvas.height,
+        durationInFrames: node.timing.durationInFrames,
+        fps,
+        exportPresetId: project.exportPresetId,
+      });
+      if (exportError) throw new Error(`${node.name}：${exportError}`);
     }
   } else {
     const manifest = getTemplateManifest(project.template.id);
@@ -158,6 +174,14 @@ const prepareProjectForRender = (input: MotionProject): QueuedRenderJob["project
     if (durationError) throw new Error(durationError);
     const assetError = validateTemplateAssets(manifest, project.props, project.assets);
     if (assetError) throw new Error(assetError);
+    const exportError = validateTemplateExport(manifest, project.props, {
+      width: project.canvas.width,
+      height: project.canvas.height,
+      durationInFrames: project.canvas.durationInFrames,
+      fps,
+      exportPresetId: project.exportPresetId,
+    });
+    if (exportError) throw new Error(exportError);
   }
   for (const asset of project.assets) {
     assertSafeAssetPath(asset.path);
@@ -298,8 +322,10 @@ const ensureRenderWorker = (): UtilityProcess => {
       if (event.jobId === packagedE2EJobId && packagedE2EOutput) {
         const report = {application: "Motioner", version: app.getVersion(), event};
         void writeFile(`${packagedE2EOutput}.e2e.json`, `${JSON.stringify(report, null, 2)}\n`, "utf8").then(() => {
-          renderWorker?.kill();
-          app.exit(event.type === "complete" ? 0 : 1);
+          setTimeout(() => {
+            renderWorker?.kill();
+            app.exit(event.type === "complete" ? 0 : 1);
+          }, 500);
         });
         return;
       }
@@ -635,7 +661,7 @@ ipcMain.on("app:renderer-error", (_event, rawReport) => {
 ipcMain.handle("media:select", async (_event, rawRequest) => {
   const request = mediaSelectionRequestSchema.parse(rawRequest);
   const extensions = [
-    ...(request.accept.includes("image") ? ["png", "jpg", "jpeg", "webp", "gif", "tif", "tiff", "svg"] : []),
+    ...(request.accept.includes("image") ? ["png", "jpg", "jpeg", "webp", "gif", "tif", "tiff", "svg", "heic", "heif", "avif"] : []),
     ...(request.accept.includes("video") ? ["mov", "mp4", "m4v", "webm"] : []),
   ];
   const result = await dialog.showOpenDialog(mainWindow!, {
@@ -651,6 +677,30 @@ ipcMain.handle("media:select", async (_event, rawRequest) => {
     path,
     kind: videoExtensions.has(extname(path).toLowerCase()) ? "video" : "image",
   } as const, join(app.getPath("userData"), "cache"), getBinariesDirectory());
+});
+
+ipcMain.handle("media:select-batch", async (_event, rawRequest) => {
+  const request = mediaSelectionRequestSchema.parse(rawRequest);
+  const extensions = [
+    ...(request.accept.includes("image") ? ["png", "jpg", "jpeg", "webp", "gif", "tif", "tiff", "svg", "heic", "heif", "avif"] : []),
+    ...(request.accept.includes("video") ? ["mov", "mp4", "m4v", "webm"] : []),
+  ];
+  const result = await dialog.showOpenDialog(mainWindow!, {
+    title: "批量选择媒体素材",
+    properties: ["openFile", "multiSelections"],
+    filters: [{name: "媒体文件", extensions}],
+  });
+  if (result.canceled) return [];
+  const videoExtensions = new Set([".mov", ".mp4", ".m4v", ".webm"]);
+  const prepared: Awaited<ReturnType<typeof prepareMediaCache>>[] = [];
+  for (const path of result.filePaths) {
+    prepared.push(await prepareMediaCache({
+      id: randomUUID(),
+      path,
+      kind: videoExtensions.has(extname(path).toLowerCase()) ? "video" : "image",
+    } as const, join(app.getPath("userData"), "cache"), getBinariesDirectory()));
+  }
+  return prepared;
 });
 
 ipcMain.handle("font:select", async () => {
@@ -852,13 +902,24 @@ process.on("unhandledRejection", (reason) => {
 const runPackagedE2E = async (outputLocation: string): Promise<void> => {
   await mkdir(dirname(outputLocation), {recursive: true});
   const base = createDefaultProject(randomUUID(), now());
+  const chinaMapTest = process.env.MOTIONER_E2E_CHINA_MAP === "1";
   const project = prepareProjectForRender(parseMotionProject({
     ...base,
-    name: "Motioner Packaged E2E",
-    canvas: {...base.canvas, width: 640, height: 360, durationInFrames: 75},
-    exportPresetId: "h264-review",
-    exportOptions: {conflictPolicy: "replace", segmented: true},
-    segments: [
+    name: chinaMapTest ? "Motioner China Map Packaged E2E" : "Motioner Packaged E2E",
+    ...(chinaMapTest ? {
+      template: {id: chinaProvinceMapManifest.id, version: chinaProvinceMapManifest.version},
+      props: {...chinaProvinceMapManifest.defaultProps, showLabels: false},
+    } : {}),
+    canvas: {
+      ...base.canvas,
+      width: chinaMapTest ? 960 : 640,
+      height: chinaMapTest ? 720 : 360,
+      durationInFrames: chinaMapTest ? 90 : 75,
+      transparent: chinaMapTest,
+    },
+    exportPresetId: chinaMapTest ? "png-sequence" : "h264-review",
+    exportOptions: {conflictPolicy: "replace", segmented: !chinaMapTest},
+    segments: chinaMapTest ? [] : [
       {id: randomUUID(), label: "段 2", frame: 25},
       {id: randomUUID(), label: "片尾", frame: 50},
     ],

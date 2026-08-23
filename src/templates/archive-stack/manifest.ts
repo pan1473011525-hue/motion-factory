@@ -1,10 +1,10 @@
 import {zColor} from "@remotion/zod-types";
 import {z} from "zod";
-import {defineTemplateManifest} from "../../../packages/template-sdk/src";
+import {compatibleMediaPlacementSchema, createMediaPlacement, defineTemplateManifest} from "../../../packages/template-sdk/src";
 
 export const archive_stackSchema = z.object({
   title: z.string().max(30),
-  asset1: z.string(), asset2: z.string(), asset3: z.string(), asset4: z.string(), asset5: z.string(), asset6: z.string(),
+  asset1: compatibleMediaPlacementSchema, asset2: compatibleMediaPlacementSchema, asset3: compatibleMediaPlacementSchema, asset4: compatibleMediaPlacementSchema, asset5: compatibleMediaPlacementSchema, asset6: compatibleMediaPlacementSchema,
   accentColor: zColor(),
   stylePreset: z.enum(["editorial", "minimal", "vibrant"]),
 });
@@ -13,7 +13,7 @@ export type ArchiveStackProps = z.infer<typeof archive_stackSchema>;
 export const archiveStackManifest = defineTemplateManifest<ArchiveStackProps>({
   id: "archive-stack", compositionId: "ArchiveStack", version: "1.0.0", name: "档案堆叠", category: "media",
   tags: ["档案", "堆叠", "资料", "优雅"], description: "一叠档案资料从中心克制地散开成网格。", schema: archive_stackSchema,
-  defaultProps: {title: "", asset1: "", asset2: "", asset3: "", asset4: "", asset5: "", asset6: "", accentColor: "#9B8AFB", stylePreset: "editorial"},
+  defaultProps: {title: "", asset1: createMediaPlacement(), asset2: createMediaPlacement(), asset3: createMediaPlacement(), asset4: createMediaPlacement(), asset5: createMediaPlacement(), asset6: createMediaPlacement(), accentColor: "#9B8AFB", stylePreset: "editorial"},
   fields: [
     {key: "title", label: "标题", section: "content", control: "text", maxLength: 30},
     {key: "asset1", label: "资料 1", section: "data", control: "media", accept: ["image"]},

@@ -1,4 +1,68 @@
-import type {ZodType} from "zod";
+import {z, type ZodType} from "zod";
+
+export const mediaFitSchema = z.enum(["cover", "contain", "fill"]);
+
+export const mediaPlacementSchema = z.object({
+  assetId: z.string(),
+  fit: mediaFitSchema,
+  focalX: z.number().min(0).max(100),
+  focalY: z.number().min(0).max(100),
+  scale: z.number().min(0.5).max(3),
+});
+
+export type MediaPlacement = z.infer<typeof mediaPlacementSchema>;
+export type MediaPlacementInput = string | MediaPlacement;
+
+export const createMediaPlacement = (
+  assetId = "",
+  patch: Partial<Omit<MediaPlacement, "assetId">> = {},
+): MediaPlacement => ({
+  assetId,
+  fit: patch.fit ?? "cover",
+  focalX: patch.focalX ?? 50,
+  focalY: patch.focalY ?? 50,
+  scale: patch.scale ?? 1,
+});
+
+export const normalizeMediaPlacement = (value: unknown): MediaPlacement => {
+  if (typeof value === "string") return createMediaPlacement(value);
+  if (typeof value !== "object" || value === null) return createMediaPlacement();
+  const candidate = value as Partial<MediaPlacement>;
+  const fit = candidate.fit === "contain" || candidate.fit === "fill" ? candidate.fit : "cover";
+  const bounded = (number: unknown, fallback: number, minimum: number, maximum: number): number =>
+    typeof number === "number" && Number.isFinite(number)
+      ? Math.max(minimum, Math.min(maximum, number))
+      : fallback;
+  return createMediaPlacement(typeof candidate.assetId === "string" ? candidate.assetId : "", {
+    fit,
+    focalX: bounded(candidate.focalX, 50, 0, 100),
+    focalY: bounded(candidate.focalY, 50, 0, 100),
+    scale: bounded(candidate.scale, 1, 0.5, 3),
+  });
+};
+
+const partialMediaPlacementSchema = mediaPlacementSchema.partial().extend({assetId: z.string()});
+
+export const compatibleMediaPlacementSchema = z.union([
+  z.string(),
+  partialMediaPlacementSchema,
+]).transform(normalizeMediaPlacement);
+
+export const compatibleMediaPlacementSchemaWith = (
+  defaults: Partial<Omit<MediaPlacement, "assetId">>,
+) => z.union([z.string(), partialMediaPlacementSchema]).transform((value) => {
+  if (typeof value === "string") return createMediaPlacement(value, defaults);
+  const normalized = normalizeMediaPlacement(value);
+  return createMediaPlacement(normalized.assetId, {
+    fit: value.fit ?? defaults.fit ?? normalized.fit,
+    focalX: value.focalX ?? defaults.focalX ?? normalized.focalX,
+    focalY: value.focalY ?? defaults.focalY ?? normalized.focalY,
+    scale: value.scale ?? defaults.scale ?? normalized.scale,
+  });
+});
+
+export const getMediaAssetId = (value: unknown): string =>
+  normalizeMediaPlacement(value).assetId;
 
 export type DurationMode = "stretch" | "fixed-edges" | "loop" | "paginate";
 export type TemplateCategory = "data" | "chart" | "information" | "subtitle" | "transition" | "media";
@@ -40,12 +104,16 @@ export type BooleanInspectorField<Key extends string = string> = InspectorFieldB
   control: "boolean";
 };
 
-export type DataArrayColumn = {
+type DataArrayColumnBase = {
   key: string;
   label: string;
-  kind: "text" | "number" | "color";
   width?: number;
 };
+
+export type DataArrayColumn = DataArrayColumnBase & (
+  | {kind: "text" | "number" | "color"}
+  | {kind: "select"; options: ReadonlyArray<{label: string; value: string}>}
+);
 
 export type DataArrayInspectorField<Key extends string = string> = InspectorFieldBase<Key> & {
   control: "data-array";
@@ -53,12 +121,15 @@ export type DataArrayInspectorField<Key extends string = string> = InspectorFiel
   minItems?: number;
   maxItems: number;
   newItem: Record<string, unknown>;
+  createNewItem?: (rows: ReadonlyArray<Record<string, unknown>>) => Record<string, unknown>;
 };
 
 export type MediaInspectorField<Key extends string = string> = InspectorFieldBase<Key> & {
   control: "media";
   accept: ReadonlyArray<"image" | "video">;
   required?: boolean;
+  /** Hide the shared fit/focus controls when a template exposes an equivalent custom layout editor. */
+  viewControls?: boolean;
 };
 
 export type InspectorField<Key extends string = string> =
@@ -74,6 +145,15 @@ export type TemplateMigration<Props> = {
   from: string;
   to: string;
   migrate: (props: unknown) => Props;
+};
+
+export type TemplateExportContext = {
+  width: number;
+  height: number;
+  durationInFrames: number;
+  fps: number;
+  /** Present in final renderer/Main export gates; omitted by pure render fingerprint helpers. */
+  exportPresetId?: string;
 };
 
 export type TemplateManifest<Props extends Record<string, unknown>> = {
@@ -96,6 +176,8 @@ export type TemplateManifest<Props extends Record<string, unknown>> = {
     maxDurationFrames?: number;
     maxItems?: number;
     supportedAspectRatios: ReadonlyArray<"16:9" | "9:16" | "1:1" | "custom">;
+    /** Omit when every Motioner export preset is valid for this template. */
+    supportedExportPresetIds?: ReadonlyArray<string>;
   };
   stylePresets: ReadonlyArray<{
     id: string;
@@ -103,6 +185,14 @@ export type TemplateManifest<Props extends Record<string, unknown>> = {
     patch: Partial<Props>;
   }>;
   migrations: ReadonlyArray<TemplateMigration<Props>>;
+  /** False for templates whose legal/technical output contract forbids Composer transforms. */
+  composerAllowed?: boolean;
+  /**
+   * Final, deterministic export gate for template-specific policy checks.
+   * Return a user-facing error to reject the export. This callback must be
+   * side-effect free because it runs in both the renderer and main process.
+   */
+  validateExport?: (props: Props, context: TemplateExportContext) => string | null;
   preview: {
     accent: string;
     label: string;
@@ -130,6 +220,13 @@ const validateManifest = <Props extends Record<string, unknown>>(
   }
   if (manifest.capabilities.minDurationFrames < 1) {
     throw new Error(`模板 ${manifest.id} 的最小时长必须大于 0 帧`);
+  }
+  const supportedExportPresetIds = manifest.capabilities.supportedExportPresetIds;
+  if (supportedExportPresetIds && (
+    supportedExportPresetIds.length === 0
+    || new Set(supportedExportPresetIds).size !== supportedExportPresetIds.length
+  )) {
+    throw new Error(`模板 ${manifest.id} 的支持导出格式清单必须非空且不得重复`);
   }
 };
 
@@ -203,15 +300,29 @@ export const validateTemplateAssets = <Props extends Record<string, unknown>>(
 ): string | null => {
   for (const field of manifest.fields) {
     if (field.control !== "media") continue;
-    const assetId = props[field.key];
-    if ((!assetId || typeof assetId !== "string") && field.required) {
+    const assetId = getMediaAssetId(props[field.key]);
+    if (!assetId && field.required) {
       return `${manifest.name} 需要选择“${field.label}”`;
     }
-    if (typeof assetId === "string" && assetId && !assets.some((asset) => asset.id === assetId)) {
+    if (assetId && !assets.some((asset) => asset.id === assetId)) {
       return `${field.label}对应的素材已丢失，请重新选择`;
     }
   }
   return null;
+};
+
+export const validateTemplateExport = <Props extends Record<string, unknown>>(
+  manifest: TemplateManifest<Props>,
+  rawProps: Record<string, unknown>,
+  context: TemplateExportContext,
+): string | null => {
+  const supported = manifest.capabilities.supportedExportPresetIds;
+  if (supported && (!context.exportPresetId || !supported.includes(context.exportPresetId))) {
+    return `${manifest.name} 不支持当前导出格式`;
+  }
+  if (!manifest.validateExport) return null;
+  const props = manifest.schema.parse(rawProps);
+  return manifest.validateExport(props, context);
 };
 
 export const getNormalizedProgress = (

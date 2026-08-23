@@ -389,7 +389,7 @@ export const ComposerTimeline: React.FC<{
       })}
     </div>
     <div className="layer-timeline-rows">
-      {ordered.length === 0 && <div className="timeline-empty"><strong>画布还没有图层</strong><span>从左侧组件库添加文字、图形、数据或素材。</span></div>}
+      {ordered.length === 0 && <div className="timeline-empty"><strong>画布还没有图层</strong><span>从左侧组件库添加文字、图形、数据、素材或地图。</span></div>}
       {ordered.map((node) => {
         const dropTarget = motionDrop?.nodeId === node.id ? motionDrop : null;
         const motionSummary = [node.motion.enter !== "none" ? `入场：${motionName(node.motion.enter)}` : null, node.motion.loop !== "none" ? `循环：${motionName(node.motion.loop)}` : null, node.motion.exit !== "none" ? `退场：${motionName(node.motion.exit)}` : null].filter(Boolean).join(" · ");

@@ -27,6 +27,7 @@ import {
   type SectionArtifact,
 } from "../shared/section-export";
 import {isRenderUserError, RenderUserError} from "./render-errors";
+import {buildChinaMapFinalFilmReviewAudit} from "./china-map-export-audit";
 
 const parentPort = process.parentPort;
 
@@ -88,7 +89,8 @@ const createAssetServer = async (assets: ProjectAsset[]): Promise<{
         response.writeHead(404).end();
         return;
       }
-      const info = await stat(asset.path);
+      const servedPath = asset.proxyPath && existsSync(asset.proxyPath) ? asset.proxyPath : asset.path;
+      const info = await stat(servedPath);
       if (!info.isFile()) {
         response.writeHead(404).end();
         return;
@@ -118,12 +120,12 @@ const createAssetServer = async (assets: ProjectAsset[]): Promise<{
           response.end();
           return;
         }
-        response.writeHead(200, {"Content-Type": getContentType(asset.path), "Content-Length": 0});
+        response.writeHead(200, {"Content-Type": getContentType(servedPath), "Content-Length": 0});
         response.end();
         return;
       }
       response.writeHead(isRange ? 206 : 200, {
-        "Content-Type": getContentType(asset.path),
+        "Content-Type": getContentType(servedPath),
         "Content-Length": end - start + 1,
         ...(isRange ? {"Content-Range": `bytes ${start}-${end}/${size}`} : {}),
       });
@@ -131,7 +133,7 @@ const createAssetServer = async (assets: ProjectAsset[]): Promise<{
         response.end();
         return;
       }
-      const stream = createReadStream(asset.path, {start, end});
+      const stream = createReadStream(servedPath, {start, end});
       stream.on("error", () => response.destroy());
       response.on("close", () => stream.destroy());
       stream.pipe(response);
@@ -646,6 +648,7 @@ const runRender = async (message: RenderWorkerStartMessage): Promise<void> => {
       outputLocation: finalOutputLocation,
       segmented: isSegmentedVideo,
       sectionCount: isSegmentedVideo ? sectionArtifacts.length : undefined,
+      chinaMapFinalFilmReview: buildChinaMapFinalFilmReviewAudit(message.project),
       validation,
     }, null, 2)}\n`;
 

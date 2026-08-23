@@ -60,6 +60,8 @@ import {ArchiveStack} from "../remotion/generated/archive-stack";
 import {BookShelf} from "../remotion/generated/book-shelf";
 import {DocumentCard} from "../remotion/generated/document-card";
 import {SepiaAlbum} from "../remotion/generated/sepia-album";
+import {INSTALLED_CHINA_MAP_ARTWORK} from "../../packages/china-map-data/src";
+import {ChinaProvinceMap} from "./china-province-map/ChinaProvinceMap";
 // motioner-scaffold:component-imports
 import {alphaTestCardManifest} from "./alpha-test-card/manifest";
 import {beforeAfterManifest} from "./before-after/manifest";
@@ -117,6 +119,10 @@ import {archiveStackManifest} from "./archive-stack/manifest";
 import {bookShelfManifest} from "./book-shelf/manifest";
 import {documentCardManifest} from "./document-card/manifest";
 import {sepiaAlbumManifest} from "./sepia-album/manifest";
+import {
+  chinaProvinceMapManifest,
+  chinaProvinceMapModuleManifests,
+} from "./china-province-map/manifest";
 // motioner-scaffold:manifest-imports
 
 export type RuntimeDefinition = TemplateDefinition<
@@ -143,6 +149,10 @@ export const runtimeTemplates: ReadonlyArray<RuntimeDefinition> = [
   eraseDefinitionType(defineTemplate({...mediaGridManifest, component: MediaGrid})),
   eraseDefinitionType(defineTemplate({...alphaTestCardManifest, component: AlphaTestCard})),
   eraseDefinitionType(defineTemplate({...routeMapManifest, component: RouteMap})),
+  ...(INSTALLED_CHINA_MAP_ARTWORK
+    ? [chinaProvinceMapManifest, ...chinaProvinceMapModuleManifests].map((manifest) =>
+      eraseDefinitionType(defineTemplate({...manifest, component: ChinaProvinceMap})))
+    : []),
   eraseDefinitionType(defineTemplate({...multiLineManifest, component: MultiLine})),
   eraseDefinitionType(defineTemplate({...stackedBarsManifest, component: StackedBars})),
   eraseDefinitionType(defineTemplate({...newsTitleManifest, component: NewsTitle})),

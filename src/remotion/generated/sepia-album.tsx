@@ -3,6 +3,7 @@ import type {SepiaAlbumProps} from "../../templates/sepia-album/manifest";
 import {AlphaSurface, SafeArea, ThemeProvider, useCanvasUnit} from "../primitives";
 import {PhotoTile} from "../photo-tile";
 import {Easing, interpolate, useCurrentFrame, useVideoConfig} from "remotion";
+import {getMediaAssetId} from "../../../packages/template-sdk/src";
 
 const PER_ITEM = 8; // 每张间隔（30fps 基准）
 
@@ -12,7 +13,7 @@ export const SepiaAlbum: React.FC<SepiaAlbumProps> = (props) => {
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
-  const rawAssets = [props.asset1, props.asset2, props.asset3, props.asset4, props.asset5, props.asset6].filter(Boolean);
+  const rawAssets = [props.asset1, props.asset2, props.asset3, props.asset4, props.asset5, props.asset6].filter((asset) => getMediaAssetId(asset));
   const assets = rawAssets.length > 0 ? rawAssets : ["", "", "", "", ""];
   const N = assets.length;
   if (N === 0) return null;

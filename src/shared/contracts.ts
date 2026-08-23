@@ -195,6 +195,7 @@ export type MotionerApi = {
   onSaveBeforeClose: (listener: () => Promise<boolean>) => () => void;
   reportRendererError: (report: RendererErrorReport) => void;
   selectMedia: (request: MediaSelectionRequest) => Promise<ProjectAsset | null>;
+  selectMediaBatch: (request: MediaSelectionRequest) => Promise<ProjectAsset[]>;
   selectFont: () => Promise<ProjectAsset | null>;
   collectProjectAssets: (request: ProjectWriteRequest) => Promise<CollectAssetsResult>;
   relinkProjectAssets: (request: z.infer<typeof relinkAssetsRequestSchema>) => Promise<RelinkAssetsResult>;

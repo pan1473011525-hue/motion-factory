@@ -27,6 +27,7 @@ flowchart LR
 - Utility Process：加载离线 bundle，启动仅绑定回环地址且只暴露项目素材的临时服务器，调用 Remotion Renderer，再调用同包 FFprobe/FFmpeg 验证。
 - 模板：纯 React/Remotion 代码，不接触 Electron、文件系统或 shell。
 - Composer：组件 props 由 Zod Schema 约束；节点位置使用归一化坐标，动效仅由帧号、fps 和节点设置计算。模板也可作为冻结参数快照嵌入节点。
+- 中国地图：正式数据默认不存在。受控原始包先验证来源、授权/审核凭证、源 SVG、34 区运行时路径、每区不可编辑 `bounds` 和主权要素哈希，再显式安装；macOS 内部测试可使用从天地图官方接口固定的本地快照。开发数据生成器用固定阿尔伯斯等面积圆锥参数把官方经纬度顶点投影到无透视 SVG 平面，避免经纬度等比例显示造成横向拉伸。Renderer 支持完整全图、同坐标拼接模块、自动取景省级独立地图和六大业务区域，并把行政区名称作为可整体显隐但文本不可编辑的独立图层。模板库与 `ComponentLibrary` 都从条件注册后的模板目录生成地图分类；后者通过专用模板拖放载荷直接创建对应的 Composer 快照。地图内部边界路径保持只读；Worker 在 sidecar 中逐地图图层写入活动区域、取景方式、名称可见状态、整体变换、时序与最终成片法务追溯信息。
 
 ## 3. 工作区
 
@@ -34,6 +35,7 @@ flowchart LR
 |---|---|
 | `packages/project-model` | 项目 Schema、分数帧率、画布、动画与时间码 |
 | `packages/template-sdk` | Manifest 协议、字段类型、迁移、时长模型与校验 |
+| `packages/china-map-data` | 中国地图数据清单、34 区 ID、不可变要素、来源、哈希与外部包校验 |
 | `src/templates` | 56 个 Manifest、目录注册和运行时注册 |
 | `src/remotion` | 共享原语、模板组件与根 Composition |
 | `src/renderer` | 三栏编辑器、动态检查器、预览和队列 UI |
@@ -110,6 +112,8 @@ queued → preparing → rendering → encoding → validating → complete
 
 Main 在入队前完成项目升级、模板或 Composer 场景校验、时长校验、必选素材校验、文件存在性校验和空间检查。模板节点的快照也会检查模板版本、参数、时长和素材。所有任务进入单并发 FIFO 队列，避免多路 4K 渲染争抢内存。活动任务取消消息直接发给 Worker；等待任务可从队列移除。
 
+Manifest 可声明无副作用的 `validateExport()`。Renderer 用它即时阻止不符合模板专属政策的导出，Main 在入队前再次运行，不能只靠界面按钮。中国地图会核对 dataset ID、源数据 SHA-256、运行底图 SHA-256、完整数据包指纹和当前内容指纹；无数据时条件注册数组不会加入该 Manifest 或运行时组件。导出成功后，Worker 把这些字段、9 类锁定主权要素和 `final-film-legal-review-after-compositing` 工作流写入 `.motioner.json`，不设置导出前批准状态。
+
 Worker 为每个任务创建唯一隐藏临时路径：视频为临时文件，PNG 为临时目录。渲染结束后：
 
 1. FFprobe 解析首个视频流及音轨。
@@ -141,8 +145,9 @@ electron-builder 生成 macOS arm64 `.app` / DMG 与 Windows x64 NSIS 安装包�
 - 与目标平台一致的 `chrome-headless-shell`。
 - macOS 的 Remotion arm64 compositor、FFmpeg 和 FFprobe（asar unpack）。
 - Windows 的 Remotion x64 compositor、FFmpeg 和 FFprobe（独立 `remotion-binaries` 资源目录）。
+- 中国地图构建证明：正式通道绑定 `main` 的精确 Git commit、目标平台、地图启用模式、合规策略版本和受控数据包哈希/指纹；macOS 内部测试通道单独标识 `internal-china-map-test`，不得被正式校验器接受。
 
-`scripts/verify-package.mjs` 对应用可执行文件、正式图标、离线浏览器、Remotion bundle 与渲染二进制检查存在性、权限、非空大小并计算 SHA-256；Windows `.exe` 还会校验 `MZ` PE 文件头。报告分别写入 `release/Motioner-integrity.json` 与 `release/Motioner-integrity-windows-x64.json`。当前包未签名和公证；公开分发需分别配置 Apple 公证与 Windows Authenticode 签名。
+正式 package 命令在构建前校验 main、完全干净的工作区、固定平台架构和地图数据槽；`afterPack` 再次校验当前 commit 和包内构建证明，防止直接调用 builder 绕过。离线浏览器与 compositor 不只检查入口文件：`scripts/offline-runtime-integrity.mjs` 对目录中的每个普通文件记录规范相对路径、字节数和 SHA-256，再对排序后的清单计算固定总指纹；缺失、增改、符号链接或特殊文件都会使打包失败。`scripts/verify-package.mjs` 对应用可执行文件、正式图标、离线浏览器、Remotion bundle、地图构建证明与渲染二进制检查存在性、权限、非空大小并计算 SHA-256，同时复核两套运行时全目录指纹；Windows `.exe` 还会校验 `MZ` PE 文件头。报告分别写入 `release/Motioner-integrity.json` 与 `release/Motioner-integrity-windows-x64.json`。当前包未签名和公证；公开分发需分别配置 Apple 公证与 Windows Authenticode 签名。
 
 ## 9. 扩展边界
 

@@ -6,7 +6,12 @@ import type {
   ComposerNode,
   ProjectAsset,
 } from "../../packages/project-model/src";
-import type {InspectorField} from "../../packages/template-sdk/src";
+import {
+  createMediaPlacement,
+  getMediaAssetId,
+  mediaPlacementSchema,
+  type InspectorField,
+} from "../../packages/template-sdk/src";
 import {lottieAssetIds, lottieAssets} from "./lottie-assets";
 import {statCounterManifest} from "../templates/stat-counter/manifest";
 
@@ -27,6 +32,7 @@ export type ComposerComponentDefinition = {
 const color = z.string().min(1).max(64);
 const textAlign = z.enum(["left", "center", "right"]);
 const objectFit = z.enum(["cover", "contain", "fill"]);
+const composerMediaPlacement = z.union([z.string(), mediaPlacementSchema]);
 
 export const composerComponents: ReadonlyArray<ComposerComponentDefinition> = [
   {
@@ -107,22 +113,20 @@ export const composerComponents: ReadonlyArray<ComposerComponentDefinition> = [
   {
     id: "image", name: "图片", category: "media", description: "照片、截图、Logo 或透明 PNG。", preview: "IMG",
     defaultSize: {width: 0.42, height: 0.42},
-    defaultProps: {assetId: "", fit: "cover", radius: 0},
-    schema: z.object({assetId: z.string(), fit: objectFit, radius: z.number().min(0).max(500)}),
+    defaultProps: {assetId: createMediaPlacement(), fit: "cover", radius: 0},
+    schema: z.object({assetId: composerMediaPlacement, fit: objectFit.default("cover"), radius: z.number().min(0).max(500)}),
     fields: [
       {key: "assetId", label: "图片素材", section: "content", control: "media", accept: ["image"]},
-      {key: "fit", label: "适应方式", section: "layout", control: "select", options: [{label: "填满裁切", value: "cover"}, {label: "完整显示", value: "contain"}, {label: "拉伸", value: "fill"}]},
       {key: "radius", label: "圆角", section: "style", control: "number", min: 0, max: 500, step: 1, unit: "px"},
     ],
   },
   {
     id: "video", name: "视频", category: "media", description: "可循环、调速的静音视频层。", preview: "PLAY",
     defaultSize: {width: 0.5, height: 0.5},
-    defaultProps: {assetId: "", fit: "cover", radius: 0, playbackRate: 1, loop: true, trimBeforeFrames: 0},
-    schema: z.object({assetId: z.string(), fit: objectFit, radius: z.number().min(0).max(500), playbackRate: z.number().min(0.1).max(4), loop: z.boolean(), trimBeforeFrames: z.number().int().min(0).max(216_000)}),
+    defaultProps: {assetId: createMediaPlacement(), fit: "cover", radius: 0, playbackRate: 1, loop: true, trimBeforeFrames: 0},
+    schema: z.object({assetId: composerMediaPlacement, fit: objectFit.default("cover"), radius: z.number().min(0).max(500), playbackRate: z.number().min(0.1).max(4), loop: z.boolean(), trimBeforeFrames: z.number().int().min(0).max(216_000)}),
     fields: [
       {key: "assetId", label: "视频素材", section: "content", control: "media", accept: ["video"]},
-      {key: "fit", label: "适应方式", section: "layout", control: "select", options: [{label: "填满裁切", value: "cover"}, {label: "完整显示", value: "contain"}, {label: "拉伸", value: "fill"}]},
       {key: "playbackRate", label: "播放速度", section: "animation", control: "number", min: 0.1, max: 4, step: 0.05},
       {key: "trimBeforeFrames", label: "入点", section: "animation", control: "number", min: 0, max: 216_000, step: 1, unit: "帧"},
       {key: "loop", label: "循环", section: "animation", control: "boolean"},
@@ -398,8 +402,8 @@ export const validateComposerComposition = (
     if (node.timing.from >= durationInFrames) return `${node.name} 的开始时间超出项目时长`;
     if (node.timing.from + node.timing.durationInFrames > durationInFrames) return `${node.name} 的结束时间超出项目时长`;
     if (node.componentId === "image" || node.componentId === "video") {
-      const assetId = node.props.assetId;
-      if (typeof assetId === "string" && assetId && !assets.some((asset) => asset.id === assetId)) {
+      const assetId = getMediaAssetId(node.props.assetId);
+      if (assetId && !assets.some((asset) => asset.id === assetId)) {
         return `${node.name} 对应的素材已丢失，请重新选择`;
       }
     }

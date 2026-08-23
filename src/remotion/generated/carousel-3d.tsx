@@ -6,6 +6,7 @@ import type {Carousel3dProps} from "../../templates/carousel-3d/manifest";
 import {AlphaSurface, ThemeProvider, useCanvasUnit} from "../primitives";
 import {PhotoTile} from "../photo-tile";
 import {useCurrentFrame, useVideoConfig} from "remotion";
+import {getMediaAssetId} from "../../../packages/template-sdk/src";
 
 const SPIN_360_FRAMES = 168; // 30fps 基准下一整圈的帧数
 
@@ -15,7 +16,7 @@ export const Carousel3d: React.FC<Carousel3dProps> = (props) => {
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
-  const rawAssets = [props.asset1, props.asset2, props.asset3, props.asset4, props.asset5, props.asset6, props.asset7, props.asset8].filter(Boolean);
+  const rawAssets = [props.asset1, props.asset2, props.asset3, props.asset4, props.asset5, props.asset6, props.asset7, props.asset8].filter((asset) => getMediaAssetId(asset));
   const assets = rawAssets.length > 0 ? rawAssets : ["", "", "", ""];
   const N = assets.length;
   if (N === 0) return null;

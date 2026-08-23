@@ -2,6 +2,8 @@ import {createHash} from "node:crypto";
 import {createReadStream, constants} from "node:fs";
 import {access, mkdir, open, readFile, stat, writeFile} from "node:fs/promises";
 import {join} from "node:path";
+import {assertChinaMapBuildAttestation} from "./release-build-attestation.mjs";
+import {OFFLINE_RUNTIME_EXPECTATIONS, assertRuntimeDirectoryIntegrity} from "./offline-runtime-integrity.mjs";
 
 const projectRoot = join(import.meta.dirname, "..");
 const packageManifest = JSON.parse(await readFile(join(projectRoot, "package.json"), "utf8"));
@@ -12,6 +14,7 @@ const readArgument = (name, fallback) => {
 const platform = readArgument("platform", "darwin");
 const arch = readArgument("arch", platform === "darwin" ? "arm64" : "x64");
 const verifyInstaller = process.argv.includes("--installer");
+const internalChinaMapTest = process.argv.includes("--internal-china-map-test");
 
 const target = (() => {
   if (platform === "darwin" && (arch === "arm64" || arch === "x64")) {
@@ -65,6 +68,7 @@ const criticalFiles = [
   {name: "FFmpeg", path: join(compositor, target.binaries.ffmpeg), executable: true, pe: target.peExecutables},
   {name: "FFprobe", path: join(compositor, target.binaries.ffprobe), executable: true, pe: target.peExecutables},
   {name: "Offline Remotion bundle", path: join(target.resources, "remotion", "index.html")},
+  {name: "China map build attestation", path: join(target.resources, "china-map-build-attestation.json")},
 ];
 
 const hashFile = async (path) => new Promise((resolve, reject) => {
@@ -98,6 +102,33 @@ for (const file of criticalFiles) {
   verified.push({name: file.name, path: file.path, bytes: info.size, sha256: await hashFile(file.path)});
 }
 
+const attestationPath = join(target.resources, "china-map-build-attestation.json");
+const attestation = JSON.parse(await readFile(attestationPath, "utf8"));
+const expectedPlatform = platform === "darwin" ? "darwin" : "win32";
+try {
+  assertChinaMapBuildAttestation(attestation, {
+    version: packageManifest.version,
+    platform: expectedPlatform,
+    arch,
+    releaseChannel: internalChinaMapTest ? "internal-china-map-test" : "formal",
+  });
+} catch (error) {
+  throw new Error(`${error instanceof Error ? error.message : String(error)}：${attestationPath}`);
+}
+
+const runtimeDirectories = {
+  chrome: await assertRuntimeDirectoryIntegrity(
+    join(target.resources, "chrome-headless-shell"),
+    OFFLINE_RUNTIME_EXPECTATIONS[`${platform}-${arch}-chrome`],
+    `${target.label} Headless Chrome`,
+  ),
+  remotion: await assertRuntimeDirectoryIntegrity(
+    compositor,
+    OFFLINE_RUNTIME_EXPECTATIONS[`${platform}-${arch}-remotion`],
+    `${target.label} Remotion compositor`,
+  ),
+};
+
 const artifacts = [];
 if (verifyInstaller) {
   if (platform !== "win32") throw new Error("--installer 当前只支持 Windows NSIS 包");
@@ -124,6 +155,8 @@ const report = {
   target: target.label,
   verifiedAt: new Date().toISOString(),
   offlineRuntimeComplete: true,
+  chinaMapBuildAttestation: attestation,
+  runtimeDirectories,
   criticalFiles: verified,
   artifacts,
 };

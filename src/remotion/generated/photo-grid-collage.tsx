@@ -13,8 +13,11 @@ export const PhotoGridCollage: React.FC<PhotoGridCollageProps> = (props) => {
   const unit = useCanvasUnit();
   const f = (n: number) => Math.max(1, Math.round((n * fps) / 30));
 
-  const rawAssets = [props.asset1, props.asset2, props.asset3, props.asset4, props.asset5, props.asset6, props.asset7, props.asset8, props.asset9].filter(Boolean);
-  const assets = rawAssets.length > 0 ? rawAssets : ["", "", "", ""];
+  const assets = [
+    props.asset1, props.asset2, props.asset3, props.asset4,
+    props.asset5, props.asset6, props.asset7, props.asset8,
+    props.asset9, props.asset10, props.asset11, props.asset12,
+  ].slice(0, props.itemCount);
   const columns = Math.min(props.columns, Math.max(1, assets.length));
   const rows = Math.max(1, Math.ceil(assets.length / columns));
   const gap = props.gap * unit;

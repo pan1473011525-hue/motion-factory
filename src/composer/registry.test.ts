@@ -33,4 +33,13 @@ describe("composer registry", () => {
     composition.nodes[0].timing.durationInFrames = 151;
     expect(validateComposerComposition(composition, [], 150)).toContain("超出项目时长");
   });
+
+  it("accepts legacy ids and placement objects for Composer media", () => {
+    const image = composerComponents.find((component) => component.id === "image")!;
+    expect(image.schema.parse({...image.defaultProps, assetId: "legacy-asset"}).assetId).toBe("legacy-asset");
+    expect(image.schema.parse({
+      ...image.defaultProps,
+      assetId: {assetId: "asset-2", fit: "contain", focalX: 25, focalY: 75, scale: 1.2},
+    }).assetId).toMatchObject({assetId: "asset-2", fit: "contain", focalX: 25, focalY: 75, scale: 1.2});
+  });
 });

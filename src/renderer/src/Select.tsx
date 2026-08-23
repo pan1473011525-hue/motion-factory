@@ -19,7 +19,7 @@ type MenuPosition = {
 
 export const Select: React.FC<{
   value: string;
-  options: SelectOption[];
+  options: ReadonlyArray<SelectOption>;
   onChange: (value: string) => void;
   ariaLabel: string;
   disabled?: boolean;

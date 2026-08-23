@@ -1,11 +1,11 @@
 import {zColor} from "@remotion/zod-types";
 import {z} from "zod";
-import {defineTemplateManifest} from "../../../packages/template-sdk/src";
+import {compatibleMediaPlacementSchema, createMediaPlacement, defineTemplateManifest} from "../../../packages/template-sdk/src";
 
 export const polaroid_photoSchema = z.object({
   title: z.string().max(30),
   caption: z.string().max(40),
-  asset1: z.string(), asset2: z.string(), asset3: z.string(), asset4: z.string(), asset5: z.string(), asset6: z.string(),
+  asset1: compatibleMediaPlacementSchema, asset2: compatibleMediaPlacementSchema, asset3: compatibleMediaPlacementSchema, asset4: compatibleMediaPlacementSchema, asset5: compatibleMediaPlacementSchema, asset6: compatibleMediaPlacementSchema,
   accentColor: zColor(),
   stylePreset: z.enum(["editorial", "minimal", "vibrant"]),
 });
@@ -14,7 +14,7 @@ export type PolaroidPhotoProps = z.infer<typeof polaroid_photoSchema>;
 export const polaroidPhotoManifest = defineTemplateManifest<PolaroidPhotoProps>({
   id: "polaroid-photo", compositionId: "PolaroidPhoto", version: "1.0.0", name: "动态相框", category: "media",
   tags: ["宝丽来", "相框", "堆叠", "回忆"], description: "宝丽来白边相框堆叠散开、轻微旋转定格的回忆展示。", schema: polaroid_photoSchema,
-  defaultProps: {title: "", caption: "回忆时刻", asset1: "", asset2: "", asset3: "", asset4: "", asset5: "", asset6: "", accentColor: "#47A7FF", stylePreset: "editorial"},
+  defaultProps: {title: "", caption: "回忆时刻", asset1: createMediaPlacement(), asset2: createMediaPlacement(), asset3: createMediaPlacement(), asset4: createMediaPlacement(), asset5: createMediaPlacement(), asset6: createMediaPlacement(), accentColor: "#47A7FF", stylePreset: "editorial"},
   fields: [
     {key: "title", label: "标题", section: "content", control: "text", maxLength: 30},
     {key: "caption", label: "标签文字", section: "content", control: "text", maxLength: 40},

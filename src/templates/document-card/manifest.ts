@@ -1,11 +1,11 @@
 import {zColor} from "@remotion/zod-types";
 import {z} from "zod";
-import {defineTemplateManifest} from "../../../packages/template-sdk/src";
+import {compatibleMediaPlacementSchema, createMediaPlacement, defineTemplateManifest} from "../../../packages/template-sdk/src";
 
 export const document_cardSchema = z.object({
   title: z.string().max(30),
   year: z.string().max(12),
-  asset1: z.string(), asset2: z.string(), asset3: z.string(), asset4: z.string(), asset5: z.string(), asset6: z.string(),
+  asset1: compatibleMediaPlacementSchema, asset2: compatibleMediaPlacementSchema, asset3: compatibleMediaPlacementSchema, asset4: compatibleMediaPlacementSchema, asset5: compatibleMediaPlacementSchema, asset6: compatibleMediaPlacementSchema,
   accentColor: zColor(),
   stylePreset: z.enum(["editorial", "minimal", "vibrant"]),
 });
@@ -14,7 +14,7 @@ export type DocumentCardProps = z.infer<typeof document_cardSchema>;
 export const documentCardManifest = defineTemplateManifest<DocumentCardProps>({
   id: "document-card", compositionId: "DocumentCard", version: "1.0.0", name: "文献卡片", category: "media",
   tags: ["文献", "引用", "卡片", "档案"], description: "文献引用卡片错位堆叠、逐张浮起，带档案编号标签。", schema: document_cardSchema,
-  defaultProps: {title: "参考文献", year: "2024", asset1: "", asset2: "", asset3: "", asset4: "", asset5: "", asset6: "", accentColor: "#C9A87C", stylePreset: "editorial"},
+  defaultProps: {title: "参考文献", year: "2024", asset1: createMediaPlacement(), asset2: createMediaPlacement(), asset3: createMediaPlacement(), asset4: createMediaPlacement(), asset5: createMediaPlacement(), asset6: createMediaPlacement(), accentColor: "#C9A87C", stylePreset: "editorial"},
   fields: [
     {key: "title", label: "标题", section: "content", control: "text", maxLength: 30},
     {key: "year", label: "年份标签", section: "content", control: "text", maxLength: 12},

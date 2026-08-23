@@ -3,7 +3,7 @@ import {
   FRAME_RATE_PRESETS,
   type FrameRate,
 } from "../../../packages/project-model/src";
-import {EXPORT_PRESETS, type ExportPresetId} from "../../shared/export-presets";
+import {EXPORT_PRESETS, type ExportPreset, type ExportPresetId} from "../../shared/export-presets";
 import {Select} from "./Select";
 import {
   RESOLUTION_TIERS,
@@ -58,11 +58,12 @@ export const OutputQuickSettings: React.FC<{
   fps: FrameRate;
   durationSeconds: number;
   exportPresetId: ExportPresetId;
+  exportPresets?: ReadonlyArray<ExportPreset>;
   onDimensionCommit: (width: number, height: number) => void;
   onFrameRateChange: (value: string) => void;
   onDurationChange: (seconds: number) => void;
   onExportPresetChange: (presetId: ExportPresetId) => void;
-}> = ({width, height, fps, durationSeconds, exportPresetId, onDimensionCommit, onFrameRateChange, onDurationChange, onExportPresetChange}) => {
+}> = ({width, height, fps, durationSeconds, exportPresetId, exportPresets = EXPORT_PRESETS, onDimensionCommit, onFrameRateChange, onDurationChange, onExportPresetChange}) => {
   const resolutionTier = getResolutionTier(width, height);
   const orientation = getCanvasOrientation(width, height);
   const applyPreset = (tier: ResolutionTier, nextOrientation: CanvasOrientation): void => {
@@ -84,6 +85,6 @@ export const OutputQuickSettings: React.FC<{
     </div>
     <div className="quick-output-control quick-fps" data-tooltip="修改帧率"><Select ariaLabel="帧率" className="quick-select" value={frameRateKey(fps)} options={FRAME_RATE_PRESETS.map((preset) => ({value: frameRateKey(preset.value), label: `${preset.label} fps`}))} onChange={onFrameRateChange} /></div>
     <QuickDurationInput seconds={durationSeconds} onCommit={onDurationChange} />
-    <div className="quick-output-control quick-format" data-tooltip="修改导出格式"><Select ariaLabel="导出格式" className="quick-select" value={exportPresetId} options={EXPORT_PRESETS.map((preset) => ({value: preset.id, label: preset.shortLabel}))} onChange={(value) => onExportPresetChange(value as ExportPresetId)} /></div>
+    <div className="quick-output-control quick-format" data-tooltip="修改导出格式"><Select ariaLabel="导出格式" className="quick-select" value={exportPresetId} options={exportPresets.map((preset) => ({value: preset.id, label: preset.shortLabel}))} onChange={(value) => onExportPresetChange(value as ExportPresetId)} /></div>
   </div>;
 };

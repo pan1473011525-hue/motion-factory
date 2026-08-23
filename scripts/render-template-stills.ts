@@ -30,21 +30,18 @@ for (const template of templates) {
     id: "visual-fixture",
     path: join(root, "scripts", "fixtures", "media-sample.svg"),
     kind: "image" as const,
+    width: 1200,
+    height: 800,
     src: `data:image/svg+xml;base64,${(await readFile(join(root, "scripts", "fixtures", "media-sample.svg"))).toString("base64")}`,
   };
-  const mediaProps: Record<string, unknown> = template.id === "media-info" || template.id === "callout-annotation"
-    ? {assetId: fixtureAsset.id}
-    : template.id === "media-grid" || template.id === "split-screen"
-      ? {asset1: fixtureAsset.id, asset2: fixtureAsset.id, asset3: fixtureAsset.id, asset4: fixtureAsset.id}
-      : template.id === "media-carousel"
-        ? {asset1: fixtureAsset.id, asset2: fixtureAsset.id, asset3: fixtureAsset.id, asset4: fixtureAsset.id, asset5: fixtureAsset.id}
-        : template.id === "before-after"
-          ? {beforeAsset: fixtureAsset.id, afterAsset: fixtureAsset.id}
-      : template.id === "quote-card"
-        ? {avatarAssetId: fixtureAsset.id}
-        : template.id === "lower-third"
-          ? {logoAssetId: fixtureAsset.id}
-          : {};
+  const mediaProps: Record<string, unknown> = Object.fromEntries(
+    template.fields
+      .filter((field) => field.control === "media")
+      .map((field) => [field.key, fixtureAsset.id]),
+  );
+  if (template.id === "photo-grid-collage" || template.id === "photo-masonry") {
+    mediaProps.itemCount = 12;
+  }
   const hasMediaFixture = Object.keys(mediaProps).length > 0;
   const inputProps = {
     templateId: template.id,

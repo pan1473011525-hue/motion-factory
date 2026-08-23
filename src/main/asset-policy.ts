@@ -6,7 +6,7 @@ import {extname, isAbsolute} from "node:path";
 // 复制出去或经本地素材服务器读取」的路径:素材必须是已知媒体/字体类型。
 const ALLOWED_ASSET_EXTENSIONS = new Set<string>([
   // 图片
-  ".png", ".jpg", ".jpeg", ".webp", ".gif", ".tif", ".tiff", ".svg",
+  ".png", ".jpg", ".jpeg", ".webp", ".gif", ".tif", ".tiff", ".svg", ".heic", ".heif", ".avif",
   // 视频
   ".mov", ".mp4", ".m4v", ".webm",
   // 字体

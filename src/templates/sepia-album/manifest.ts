@@ -1,11 +1,11 @@
 import {zColor} from "@remotion/zod-types";
 import {z} from "zod";
-import {defineTemplateManifest} from "../../../packages/template-sdk/src";
+import {compatibleMediaPlacementSchema, createMediaPlacement, defineTemplateManifest} from "../../../packages/template-sdk/src";
 
 export const sepia_albumSchema = z.object({
   title: z.string().max(30),
   stampText: z.string().max(12),
-  asset1: z.string(), asset2: z.string(), asset3: z.string(), asset4: z.string(), asset5: z.string(), asset6: z.string(),
+  asset1: compatibleMediaPlacementSchema, asset2: compatibleMediaPlacementSchema, asset3: compatibleMediaPlacementSchema, asset4: compatibleMediaPlacementSchema, asset5: compatibleMediaPlacementSchema, asset6: compatibleMediaPlacementSchema,
   accentColor: zColor(),
   stylePreset: z.enum(["editorial", "minimal", "vibrant"]),
 });
@@ -14,7 +14,7 @@ export type SepiaAlbumProps = z.infer<typeof sepia_albumSchema>;
 export const sepiaAlbumManifest = defineTemplateManifest<SepiaAlbumProps>({
   id: "sepia-album", compositionId: "SepiaAlbum", version: "1.0.0", name: "老照片相册", category: "media",
   tags: ["老照片", "sepia", "相册", "怀旧"], description: "老照片滤镜 + 颗粒 + 印章水印 + 纸纹底的怀旧相册。", schema: sepia_albumSchema,
-  defaultProps: {title: "", stampText: "归档", asset1: "", asset2: "", asset3: "", asset4: "", asset5: "", asset6: "", accentColor: "#8B6B4A", stylePreset: "editorial"},
+  defaultProps: {title: "", stampText: "归档", asset1: createMediaPlacement(), asset2: createMediaPlacement(), asset3: createMediaPlacement(), asset4: createMediaPlacement(), asset5: createMediaPlacement(), asset6: createMediaPlacement(), accentColor: "#8B6B4A", stylePreset: "editorial"},
   fields: [
     {key: "title", label: "标题", section: "content", control: "text", maxLength: 30},
     {key: "stampText", label: "印章文字", section: "content", control: "text", maxLength: 12},

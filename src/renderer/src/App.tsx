@@ -35,8 +35,11 @@ import {
   type TimeSlot,
 } from "../../../packages/project-model/src";
 import {
+  getMediaAssetId,
+  normalizeMediaPlacement,
   validateTemplateAssets,
   validateTemplateDuration,
+  validateTemplateExport,
   type InspectorField,
   type MediaInspectorField,
 } from "../../../packages/template-sdk/src";
@@ -75,6 +78,8 @@ import {ComposerTimeline} from "./ComposerTimeline";
 import {OutputQuickSettings} from "./OutputQuickSettings";
 import {ResolutionSettings} from "./ResolutionSettings";
 import {TemplateAppearanceEditor} from "./TemplateAppearanceEditor";
+import {ChinaMapCompliancePanel} from "./ChinaMapCompliancePanel";
+import {isChinaProvinceMapTemplateId} from "../../templates/china-province-map/manifest";
 import {CompactPropertyRow, RangeNumberControl} from "./PropertyControls";
 import {ShortcutSettings} from "./ShortcutSettings";
 import {Select} from "./Select";
@@ -172,12 +177,20 @@ export const App: React.FC = () => {
   const shortcutActionsRef = useRef<Partial<Record<ShortcutCommandId, () => void>>>({});
 
   const manifest = getTemplateManifest(project.template.id);
+  const isChinaMapTemplate = project.editorMode === "template" && isChinaProvinceMapTemplateId(manifest.id);
   const fps = getFrameRate(project.canvas.fps);
   const durationSeconds = framesToSeconds(project.canvas.durationInFrames, project.canvas.fps);
   const parsedProps = manifest.schema.safeParse(project.props);
   const durationError = validateTemplateDuration(manifest, project.canvas.durationInFrames, fps);
   const templateError = parsedProps.success ? null : parsedProps.error.issues[0]?.message ?? "模板参数无效";
   const assetError = validateTemplateAssets(manifest, project.props, project.assets);
+  const exportError = parsedProps.success ? validateTemplateExport(manifest, project.props, {
+    width: project.canvas.width,
+    height: project.canvas.height,
+    durationInFrames: project.canvas.durationInFrames,
+    fps,
+    exportPresetId: project.exportPresetId,
+  }) : null;
   const composerScene = composerPreview ?? project.composition;
   const selectedNode = composerScene.nodes.find((node) => node.id === selectedNodeId) ?? null;
   const composerTemplateError = (() => {
@@ -185,10 +198,20 @@ export const App: React.FC = () => {
       if (node.componentId !== "template") continue;
       try {
         const nodeManifest = getTemplateManifest(String(node.props.templateId ?? ""));
+        if (nodeManifest.composerAllowed === false) return `${node.name}：${nodeManifest.name} 不允许放入自由合成器，以免缩放或裁切主权要素`;
         const nodeProps = nodeManifest.schema.parse(node.props.templateProps);
         const nodeAssetError = validateTemplateAssets(nodeManifest, nodeProps, project.assets);
         const nodeDurationError = validateTemplateDuration(nodeManifest, node.timing.durationInFrames, fps);
-        if (nodeAssetError || nodeDurationError) return `${node.name}：${nodeAssetError ?? nodeDurationError}`;
+        const nodeExportError = validateTemplateExport(nodeManifest, nodeProps, {
+          width: project.canvas.width,
+          height: project.canvas.height,
+          durationInFrames: node.timing.durationInFrames,
+          fps,
+          exportPresetId: project.exportPresetId,
+        });
+        if (nodeAssetError || nodeDurationError || nodeExportError) {
+          return `${node.name}：${nodeAssetError ?? nodeDurationError ?? nodeExportError}`;
+        }
       } catch {
         return `${node.name}：模板场景快照参数无效`;
       }
@@ -196,9 +219,12 @@ export const App: React.FC = () => {
     return null;
   })();
   const composerError = validateComposerComposition(project.composition, project.assets, project.canvas.durationInFrames) ?? composerTemplateError;
-  const renderError = project.editorMode === "composer" ? composerError : templateError ?? durationError ?? assetError;
+  const renderError = project.editorMode === "composer" ? composerError : templateError ?? durationError ?? assetError ?? exportError;
   const canRender = !renderError;
   const selectedExportPreset = getExportPreset(project.exportPresetId);
+  const availableExportPresets = manifest.capabilities.supportedExportPresetIds
+    ? EXPORT_PRESETS.filter((preset) => manifest.capabilities.supportedExportPresetIds?.includes(preset.id))
+    : EXPORT_PRESETS;
   const segmentedExportAvailable = selectedExportPreset.kind === "video" && project.segments.length > 0;
   const segmentedExportEnabled = segmentedExportAvailable && project.exportOptions.segmented;
   const selectedFont = project.assets.find((asset) => asset.id === project.typography.fontAssetId && asset.kind === "font");
@@ -450,6 +476,9 @@ export const App: React.FC = () => {
   const updateProp = (key: string, value: unknown): void =>
     markChanged({...project, props: {...project.props, [key]: value}});
 
+  const updateProps = (patch: Record<string, unknown>): void =>
+    markChanged({...project, props: {...project.props, ...patch}});
+
   const updateCanvas = (patch: Partial<MotionProject["canvas"]>): void =>
     markChanged({
       ...project,
@@ -480,7 +509,40 @@ export const App: React.FC = () => {
     markChanged({...project, composition});
   };
 
+  const addComposerTemplate = (
+    templateId: string,
+    position?: {x: number; y: number},
+    templateProps?: Record<string, unknown>,
+  ): void => {
+    const nodeManifest = getTemplateManifest(templateId);
+    if (nodeManifest.composerAllowed === false) {
+      setProjectError(`${nodeManifest.name} 不允许放入自由合成器，以免缩放或裁切主权要素`);
+      return;
+    }
+    const zIndex = Math.max(-1, ...project.composition.nodes.map((node) => node.transform.zIndex)) + 1;
+    const node = createComposerNode("template", globalThis.crypto.randomUUID(), project.canvas.durationInFrames, zIndex);
+    if (position) {
+      const placed = placeRectAtPoint(position, node.transform);
+      node.transform.x = placed.x;
+      node.transform.y = placed.y;
+    }
+    node.name = nodeManifest.name;
+    node.props = {
+      templateId: nodeManifest.id,
+      templateProps: structuredClone(templateProps ?? nodeManifest.defaultProps),
+    };
+    node.motion.enter = "none";
+    node.motion.exit = "none";
+    markChanged({...project, editorMode: "composer", composition: {...project.composition, nodes: [...project.composition.nodes, node]}});
+    selectNodeOnly(node.id);
+    playerRef.current?.seekTo(node.timing.from);
+  };
+
   const addComposerComponent = (componentId: ComposerComponentId, position?: {x: number; y: number}): void => {
+    if (componentId === "template") {
+      addComposerTemplate(manifest.id, position, project.props);
+      return;
+    }
     const zIndex = Math.max(-1, ...project.composition.nodes.map((node) => node.transform.zIndex)) + 1;
     const node = createComposerNode(componentId, globalThis.crypto.randomUUID(), project.canvas.durationInFrames, zIndex);
     if (position) {
@@ -488,18 +550,16 @@ export const App: React.FC = () => {
       node.transform.x = placed.x;
       node.transform.y = placed.y;
     }
-    if (componentId === "template") {
-      node.name = manifest.name;
-      node.props = {templateId: manifest.id, templateProps: structuredClone(project.props)};
-      node.motion.enter = "none";
-      node.motion.exit = "none";
-    }
     markChanged({...project, editorMode: "composer", composition: {...project.composition, nodes: [...project.composition.nodes, node]}});
     selectNodeOnly(node.id);
     playerRef.current?.seekTo(node.timing.from);
   };
 
   const enterComposerMode = (): void => {
+    if (manifest.composerAllowed === false) {
+      setProjectError(`${manifest.name} 不允许进入自由合成器，以免缩放或裁切主权要素`);
+      return;
+    }
     if (project.composition.nodes.length > 0) {
       markChanged({...project, editorMode: "composer"});
       selectNodeOnly(project.composition.nodes.at(-1)?.id ?? null);
@@ -655,13 +715,19 @@ export const App: React.FC = () => {
   const pickComposerMedia = async (field: Extract<InspectorField, {control: "media"}>): Promise<void> => {
     const node = project.composition.nodes.find((candidate) => candidate.id === selectedNodeId);
     if (!node) return;
-    const asset = await window.motioner?.selectMedia({accept: [...field.accept]});
-    if (!asset) return;
-    markChanged({
-      ...project,
-      composition: {...project.composition, nodes: project.composition.nodes.map((candidate) => candidate.id === node.id ? {...candidate, props: {...candidate.props, [field.key]: asset.id}} : candidate)},
-      assets: [...project.assets.filter((candidate) => candidate.id !== asset.id), asset],
-    });
+    try {
+      const asset = await window.motioner?.selectMedia({accept: [...field.accept]});
+      if (!asset) return;
+      const placement = {...normalizeMediaPlacement(node.props[field.key]), assetId: asset.id};
+      markChanged({
+        ...project,
+        composition: {...project.composition, nodes: project.composition.nodes.map((candidate) => candidate.id === node.id ? {...candidate, props: {...candidate.props, [field.key]: placement}} : candidate)},
+        assets: [...project.assets.filter((candidate) => candidate.id !== asset.id), asset],
+      });
+    } catch (error) {
+      setSaveState("error");
+      setSaveDetail(error instanceof Error ? error.message : "素材导入失败");
+    }
   };
 
   const togglePlayback = useCallback((): void => {
@@ -779,11 +845,15 @@ export const App: React.FC = () => {
       return;
     }
     const nextManifest = getTemplateManifest(templateId);
+    const nextExportPresetId = nextManifest.capabilities.supportedExportPresetIds?.includes(project.exportPresetId)
+      ? project.exportPresetId
+      : getExportPreset(nextManifest.capabilities.supportedExportPresetIds?.[0] ?? project.exportPresetId).id;
     pendingTemplatePlaybackRef.current = templateId;
     markChanged({
       ...project,
       template: {id: nextManifest.id, version: nextManifest.version},
       props: {...nextManifest.defaultProps},
+      exportPresetId: nextExportPresetId,
       assets: project.composition.nodes.length > 0 ? project.assets : project.assets.filter((asset) => asset.kind === "font"),
     });
   };
@@ -807,13 +877,55 @@ export const App: React.FC = () => {
   };
 
   const pickMedia = async (field: MediaInspectorField): Promise<void> => {
-    const asset = await window.motioner?.selectMedia({accept: [...field.accept]});
-    if (!asset) return;
-    markChanged({
-      ...project,
-      props: {...project.props, [field.key]: asset.id},
-      assets: [...project.assets.filter((candidate) => candidate.id !== asset.id), asset],
-    });
+    try {
+      const asset = await window.motioner?.selectMedia({accept: [...field.accept]});
+      if (!asset) return;
+      const placement = {...normalizeMediaPlacement(project.props[field.key]), assetId: asset.id};
+      markChanged({
+        ...project,
+        props: {...project.props, [field.key]: placement},
+        assets: [...project.assets.filter((candidate) => candidate.id !== asset.id), asset],
+      });
+    } catch (error) {
+      setSaveState("error");
+      setSaveDetail(error instanceof Error ? error.message : "素材导入失败");
+    }
+  };
+
+  const pickMediaBatch = async (fields: ReadonlyArray<MediaInspectorField>): Promise<void> => {
+    if (!window.motioner || fields.length === 0) return;
+    try {
+      const acceptedKinds = [...new Set(fields.flatMap((field) => field.accept))];
+      const selected = await window.motioner.selectMediaBatch({accept: acceptedKinds});
+      if (selected.length === 0) return;
+      const assignments = selected.slice(0, fields.length);
+      const nextProps = {...project.props};
+      assignments.forEach((asset, index) => {
+        const field = fields[index];
+        if (field) nextProps[field.key] = {...normalizeMediaPlacement(nextProps[field.key]), assetId: asset.id};
+      });
+      const itemCountField = manifest.fields.find(
+        (field): field is Extract<InspectorField, {control: "number"}> => field.key === "itemCount" && field.control === "number",
+      );
+      if (itemCountField) {
+        const mediaFields = manifest.fields.filter((field): field is MediaInspectorField => field.control === "media");
+        const highestOccupiedSlot = mediaFields.reduce(
+          (highest, field, index) => getMediaAssetId(nextProps[field.key]) ? index + 1 : highest,
+          0,
+        );
+        const currentCount = typeof nextProps.itemCount === "number" ? nextProps.itemCount : 0;
+        nextProps.itemCount = Math.max(
+          itemCountField.min ?? 1,
+          Math.min(itemCountField.max ?? highestOccupiedSlot, Math.max(currentCount, highestOccupiedSlot)),
+        );
+      }
+      const selectedIds = new Set(assignments.map((asset) => asset.id));
+      markChanged({...project, props: nextProps, assets: [...project.assets.filter((asset) => !selectedIds.has(asset.id)), ...assignments]});
+      setSaveDetail(`已批量填充 ${assignments.length} 个素材槽位`);
+    } catch (error) {
+      setSaveState("error");
+      setSaveDetail(error instanceof Error ? error.message : "批量导入失败");
+    }
   };
 
   const collectProjectAssets = async (): Promise<void> => {
@@ -1054,6 +1166,7 @@ export const App: React.FC = () => {
           fps={project.canvas.fps}
           durationSeconds={durationSeconds}
           exportPresetId={selectedExportPreset.id}
+          exportPresets={availableExportPresets}
           onDimensionCommit={(width, height) => updateCanvas({width, height})}
           onFrameRateChange={changeFrameRate}
           onDurationChange={(seconds) => updateCanvas({durationInFrames: secondsToFrames(seconds, project.canvas.fps)})}
@@ -1067,7 +1180,7 @@ export const App: React.FC = () => {
       <main id="motioner-workbench" className={`workbench workbench-${project.editorMode}`}>
         {project.editorMode === "template"
           ? <TemplateLibrary selected={manifest} favorites={favorites} recentTemplates={recentTemplates} onSelect={selectTemplate} onToggleFavorite={(templateId) => setFavorites((current) => current.includes(templateId) ? current.filter((id) => id !== templateId) : [...current, templateId])} />
-          : <ComponentLibrary onAdd={addComposerComponent} />}
+          : <ComponentLibrary onAdd={addComposerComponent} onAddTemplate={addComposerTemplate} />}
 
         <section className={`canvas-panel ${project.editorMode === "composer" ? "composer-mode" : ""}`} aria-label="预览画布">
           <div className="canvas-toolbar">
@@ -1084,7 +1197,7 @@ export const App: React.FC = () => {
               <span className="preview-status"><span className="status-dot" />同源预览</span>
             </div>
           </div>
-          {project.editorMode === "composer" && composerScene.nodes.length === 0 && <div className="canvas-empty-hint"><strong>画布没有图层</strong><span>从左侧组件库添加文字、图形、数据或素材。</span></div>}
+          {project.editorMode === "composer" && composerScene.nodes.length === 0 && <div className="canvas-empty-hint"><strong>画布没有图层</strong><span>从左侧组件库添加文字、图形、数据、素材或地图。</span></div>}
           <div className={`stage-wrap ${project.editorMode === "composer" ? "composer-stage-wrap" : ""}`}>
             <div className={`player-frame preview-background-${previewBackground}`} onClick={project.editorMode === "template" ? playTemplateOnce : undefined} role={project.editorMode === "template" ? "button" : undefined} tabIndex={project.editorMode === "template" ? 0 : undefined} onKeyDown={project.editorMode === "template" ? (event) => {if (event.key === "Enter") playTemplateOnce();} : undefined} aria-label={project.editorMode === "template" ? "点击从头播放一次模板预览" : undefined} style={{
               aspectRatio: `${project.canvas.width} / ${project.canvas.height}`,
@@ -1109,7 +1222,7 @@ export const App: React.FC = () => {
                 clickToPlay={false}
                 style={{width: "100%", aspectRatio: `${project.canvas.width} / ${project.canvas.height}`}}
               />
-              {project.editorMode === "composer" && <ComposerCanvasOverlay composition={composerScene} selectedNodeId={selectedNodeId} currentFrame={currentFrame} onSelect={selectNodeOnly} onPreview={setComposerPreview} onCommit={commitComposition} onAdd={addComposerComponent} onApplyMotion={applyMotionPresetToNode} />}
+              {project.editorMode === "composer" && <ComposerCanvasOverlay composition={composerScene} selectedNodeId={selectedNodeId} currentFrame={currentFrame} onSelect={selectNodeOnly} onPreview={setComposerPreview} onCommit={commitComposition} onAdd={addComposerComponent} onAddTemplate={addComposerTemplate} onApplyMotion={applyMotionPresetToNode} />}
               {safeArea && <div className="safe-area-overlay" aria-hidden="true"><span /></div>}
             </div>
           </div>
@@ -1134,18 +1247,19 @@ export const App: React.FC = () => {
             <button type="button" role="tab" aria-selected={templateInspectorView === "export"} className={templateInspectorView === "export" ? "active" : ""} onClick={() => setTemplateInspectorView("export")}>导出设置</button>
           </div>}
           <div className="inspector-scroll">
+          {isChinaMapTemplate && <ChinaMapCompliancePanel project={project} />}
           {project.editorMode === "template"
-            ? templateInspectorView === "edit" ? <div className="inspector-tab-panel" key="template-edit"><TemplateAppearanceEditor value={project.templateAppearance} onChange={(templateAppearance) => markChanged({...project, templateAppearance})} /><Inspector manifest={manifest} props={project.props} assets={project.assets} onChange={updateProp} onPickMedia={pickMedia} /></div> : null
+            ? templateInspectorView === "edit" ? <div className="inspector-tab-panel" key="template-edit">{!isChinaMapTemplate && <TemplateAppearanceEditor value={project.templateAppearance} onChange={(templateAppearance) => markChanged({...project, templateAppearance})} />}<Inspector manifest={manifest} props={project.props} assets={project.assets} onChange={updateProp} onChangeMany={updateProps} onPickMedia={pickMedia} onPickMediaBatch={pickMediaBatch} /></div> : null
             : <><ComposerInspector node={selectedNode} assets={project.assets} projectDurationInFrames={project.canvas.durationInFrames} view={composerInspectorView} onViewChange={setComposerInspectorView} onChange={updateSelectedNode} onPickMedia={pickComposerMedia} />{composerInspectorView === "basic" && <InspectorGroup title="场景" className="scene-editor"><label className="field"><span>背景</span><Select ariaLabel="场景背景" value={project.composition.backgroundColor === "transparent" ? "transparent" : "solid"} options={[{value: "transparent", label: "透明"}, {value: "solid", label: "纯色"}]} onChange={(value) => commitComposition({...project.composition, backgroundColor: value === "transparent" ? "transparent" : "#0B0E12"})} /></label>{project.composition.backgroundColor !== "transparent" && <label className="field"><span>背景颜色</span><div className="color-control"><input type="color" value={project.composition.backgroundColor} onChange={(event) => commitComposition({...project.composition, backgroundColor: event.target.value})} /><input value={project.composition.backgroundColor.toUpperCase()} onChange={(event) => commitComposition({...project.composition, backgroundColor: event.target.value})} /></div></label>}<label className="field inline-switch"><span>对齐网格</span><input className="switch-control" type="checkbox" checked={project.composition.snapToGrid} onChange={(event) => commitComposition({...project.composition, snapToGrid: event.target.checked})} /></label><label className="field"><span>网格间距</span><Select ariaLabel="网格间距" value={String(project.composition.gridSize)} options={[{value: "0.01", label: "1%"}, {value: "0.025", label: "2.5%"}, {value: "0.05", label: "5%"}, {value: "0.1", label: "10%"}]} onChange={(value) => commitComposition({...project.composition, gridSize: Number(value)})} /></label></InspectorGroup>}</>}
-          {(project.editorMode === "composer" || templateInspectorView === "export") && <InspectorGroup title="字体" className="typography-editor"><label className="field"><span>默认字体风格</span><Select ariaLabel="默认字体风格" value={project.typography.fallbackFamily} options={[{value: "system", label: "系统无衬线"}, {value: "serif", label: "宋体 / 衬线"}, {value: "mono", label: "等宽字体"}]} onChange={(value) => markChanged({...project, typography: {...project.typography, fallbackFamily: value as MotionProject["typography"]["fallbackFamily"]}})} /></label><div className="font-picker"><button type="button" onClick={() => void pickProjectFont()}>{selectedFont ? "替换字体" : "导入字体…"}</button><span title={selectedFont?.path}>{selectedFont?.path.split(/[\\/]/).at(-1) ?? "未导入项目字体"}</span>{selectedFont && <button type="button" className="icon-btn" onClick={() => markChanged({...project, typography: {...project.typography, fontAssetId: ""}})} title="恢复默认字体"><RotateCcw />恢复默认</button>}</div><small className="field-help">字体会作为项目素材保存指纹；请确认拥有相应使用授权。</small></InspectorGroup>}
-          {(project.editorMode === "composer" || templateInspectorView === "export") && <InspectorGroup title="全局动画" className="animation-editor"><label className="field"><span>速度</span><Select ariaLabel="全局动画速度" value={String(project.animation.speed)} options={[{value: "0.5", label: "0.5× 慢速"}, {value: "0.75", label: "0.75×"}, {value: "1", label: "1× 标准"}, {value: "1.25", label: "1.25×"}, {value: "1.5", label: "1.5×"}, {value: "2", label: "2× 快速"}]} onChange={(value) => updateAnimation({speed: Number(value)})} /></label><CompactPropertyRow label="边缘帧"><RangeNumberControl ariaLabel="入场退场边缘帧" value={project.animation.edgeFrames} min={6} max={90} resetValue={18} onChange={(edgeFrames) => updateAnimation({edgeFrames})} /></CompactPropertyRow><label className="field inline-switch"><span>减少动态（取消位移与数字滚动）</span><input className="switch-control" type="checkbox" checked={project.animation.reducedMotion} onChange={(event) => updateAnimation({reducedMotion: event.target.checked})} /></label></InspectorGroup>}
+          {(project.editorMode === "composer" || (templateInspectorView === "export" && !isChinaMapTemplate)) && <InspectorGroup title="字体" className="typography-editor"><label className="field"><span>默认字体风格</span><Select ariaLabel="默认字体风格" value={project.typography.fallbackFamily} options={[{value: "system", label: "系统无衬线"}, {value: "serif", label: "宋体 / 衬线"}, {value: "mono", label: "等宽字体"}]} onChange={(value) => markChanged({...project, typography: {...project.typography, fallbackFamily: value as MotionProject["typography"]["fallbackFamily"]}})} /></label><div className="font-picker"><button type="button" onClick={() => void pickProjectFont()}>{selectedFont ? "替换字体" : "导入字体…"}</button><span title={selectedFont?.path}>{selectedFont?.path.split(/[\\/]/).at(-1) ?? "未导入项目字体"}</span>{selectedFont && <button type="button" className="icon-btn" onClick={() => markChanged({...project, typography: {...project.typography, fontAssetId: ""}})} title="恢复默认字体"><RotateCcw />恢复默认</button>}</div><small className="field-help">字体会作为项目素材保存指纹；请确认拥有相应使用授权。</small></InspectorGroup>}
+          {(project.editorMode === "composer" || (templateInspectorView === "export" && !isChinaMapTemplate)) && <InspectorGroup title="全局动画" className="animation-editor"><label className="field"><span>速度</span><Select ariaLabel="全局动画速度" value={String(project.animation.speed)} options={[{value: "0.5", label: "0.5× 慢速"}, {value: "0.75", label: "0.75×"}, {value: "1", label: "1× 标准"}, {value: "1.25", label: "1.25×"}, {value: "1.5", label: "1.5×"}, {value: "2", label: "2× 快速"}]} onChange={(value) => updateAnimation({speed: Number(value)})} /></label><CompactPropertyRow label="边缘帧"><RangeNumberControl ariaLabel="入场退场边缘帧" value={project.animation.edgeFrames} min={6} max={90} resetValue={18} onChange={(edgeFrames) => updateAnimation({edgeFrames})} /></CompactPropertyRow><label className="field inline-switch"><span>减少动态（取消位移与数字滚动）</span><input className="switch-control" type="checkbox" checked={project.animation.reducedMotion} onChange={(event) => updateAnimation({reducedMotion: event.target.checked})} /></label></InspectorGroup>}
           {project.editorMode === "template" && templateInspectorView === "export" ? <InspectorGroup title="工作流与批量" className="preset-editor"><label className="field"><span>参数预设</span><Select ariaLabel="参数预设" value="" options={[{value: "", label: "选择已保存预设…"}, ...parameterPresets.filter((preset) => preset.templateId === manifest.id).map((preset) => ({value: preset.id, label: preset.name}))]} onChange={applyParameterPreset} /></label><div className="workflow-actions"><button type="button" onClick={saveParameterPreset}>保存当前参数</button><button type="button" onClick={() => void exportParameterPresets()} disabled={parameterPresets.length === 0}>导出预设</button><button type="button" onClick={() => void importParameterPresets()}>导入预设</button><button type="button" onClick={() => void collectProjectAssets()} disabled={project.assets.length === 0}>收集素材</button><button type="button" onClick={() => void relinkProjectAssets("files")} disabled={project.assets.length === 0}>重链文件</button><button type="button" onClick={() => void relinkProjectAssets("folder")} disabled={project.assets.length === 0}>扫描文件夹</button><button type="button" onClick={() => batchCsvRef.current?.click()}>CSV 批量生成</button><input ref={batchCsvRef} className="sr-only" type="file" accept=".csv,text/csv" onChange={(event) => {const file = event.target.files?.[0]; if (file) void importBatchCsv(file);}} /></div><small className="field-help">高级工具默认收纳在导出设置中；CSV 一次最多 100 行。</small></InspectorGroup> : project.editorMode === "composer" ? <InspectorGroup title="项目素材" className="preset-editor"><div className="workflow-actions"><button type="button" onClick={() => void collectProjectAssets()} disabled={project.assets.length === 0}>收集素材</button><button type="button" onClick={() => void relinkProjectAssets("files")} disabled={project.assets.length === 0}>重链文件</button><button type="button" onClick={() => void relinkProjectAssets("folder")} disabled={project.assets.length === 0}>扫描文件夹</button></div><small className="field-help">图片、视频与字体都保存在项目素材清单中，可集中收集或重新链接。</small></InspectorGroup> : null}
           {project.editorMode === "template" && templateInspectorView === "export" && batchDraft && <InspectorGroup title="批量生成" defaultOpen><BatchImportPanel draft={batchDraft} project={project} manifest={manifest} onChange={setBatchDraft} onClose={() => setBatchDraft(null)} onStart={startBatchProjects} /></InspectorGroup>}
           {(project.editorMode === "composer" || templateInspectorView === "export") && <InspectorGroup title="输出规格" className="output-editor" defaultOpen={project.editorMode === "template"}>
             <ResolutionSettings width={project.canvas.width} height={project.canvas.height} onCommit={(width, height) => updateCanvas({width, height})} />
             <label className="field"><span>帧率</span><Select ariaLabel="导出帧率" value={frameRateKey(project.canvas.fps)} options={FRAME_RATE_PRESETS.map((preset) => ({value: frameRateKey(preset.value), label: `${preset.label} fps`}))} onChange={changeFrameRate} /></label>
             <DurationInput seconds={durationSeconds} frames={project.canvas.durationInFrames} onCommit={(seconds) => updateCanvas({durationInFrames: secondsToFrames(seconds, project.canvas.fps)})} />
-            <label className="field"><span>导出格式</span><Select ariaLabel="导出格式" value={project.exportPresetId} options={EXPORT_PRESETS.map((preset) => ({value: preset.id, label: preset.label}))} onChange={(value) => markChanged({...project, exportPresetId: getExportPreset(value).id})} /><small className="field-help">{selectedExportPreset.description}</small></label>
+            <label className="field"><span>导出格式</span><Select ariaLabel="导出格式" value={project.exportPresetId} options={availableExportPresets.map((preset) => ({value: preset.id, label: preset.label}))} onChange={(value) => markChanged({...project, exportPresetId: getExportPreset(value).id})} /><small className="field-help">{selectedExportPreset.description}</small></label>
             <label className="field inline-switch"><span>分段导出</span><input className="switch-control" type="checkbox" checked={project.exportOptions.segmented} disabled={!segmentedExportAvailable} onChange={(event) => markChanged({...project, exportOptions: {...project.exportOptions, segmented: event.target.checked}})} /><small className="field-help">{selectedExportPreset.kind !== "video" ? "仅视频格式支持多文件分段导出" : project.segments.length === 0 ? "先在时间线播放头位置添加分段点" : `将输出 ${project.segments.length + 1} 个视频和 sections.json`}</small></label>
             <label className="field"><span>目标重名时</span><Select ariaLabel="目标重名处理" value={project.exportOptions.conflictPolicy} options={[{value: "version", label: "自动追加版本号"}, {value: "replace", label: "验证成功后替换"}, {value: "skip", label: "跳过，不生成"}]} onChange={(value) => markChanged({...project, exportOptions: {...project.exportOptions, conflictPolicy: value as MotionProject["exportOptions"]["conflictPolicy"]}})} /></label>
             <dl className="output-summary"><div><dt>色彩空间</dt><dd>Rec.709 SDR</dd></div><div><dt>透明通道</dt><dd>{selectedExportPreset.alpha ? "保留" : "不包含（深色审看底）"}</dd></div><div><dt>输出</dt><dd>{segmentedExportEnabled ? `${project.segments.length + 1} 个分段文件` : "1 个完整文件"}</dd></div><div><dt>预计空间</dt><dd>约 {formatBytes(estimateExportBytes(project, selectedExportPreset.id))}</dd></div></dl>

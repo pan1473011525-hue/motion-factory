@@ -35,6 +35,8 @@ export const projectAssetSchema = z.object({
   fingerprint: z.string().optional(),
   proxyPath: z.string().optional(),
   thumbnailPath: z.string().optional(),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
   durationSeconds: z.number().positive().optional(),
 });
 
@@ -188,7 +190,29 @@ export const composerCompositionSchema = z.object({
   snapToGrid: z.boolean(),
   gridSize: z.number().min(0.005).max(0.25),
   nodes: z.array(composerNodeSchema).max(200),
-});
+}).transform((composition) => ({
+  ...composition,
+  nodes: composition.nodes.map((node) => {
+    if ((node.componentId !== "image" && node.componentId !== "video") || typeof node.props.assetId !== "string") {
+      return node;
+    }
+    const legacyFit = node.props.fit;
+    const fit = legacyFit === "contain" || legacyFit === "fill" ? legacyFit : "cover";
+    return {
+      ...node,
+      props: {
+        ...node.props,
+        assetId: {
+          assetId: node.props.assetId,
+          fit,
+          focalX: 50,
+          focalY: 50,
+          scale: 1,
+        },
+      },
+    };
+  }),
+}));
 
 // 具名时间槽(Time Events):时间轴上的可拖拽标记点,供模板动画对齐/分段导出等消费。
 export const timeSlotSchema = z.object({

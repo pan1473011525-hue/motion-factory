@@ -1,7 +1,7 @@
 export type SelectNavigationOption = {disabled?: boolean};
 
 export const findSelectBoundary = (
-  options: SelectNavigationOption[],
+  options: ReadonlyArray<SelectNavigationOption>,
   edge: "first" | "last",
 ): number => {
   const indices = edge === "first"
@@ -11,7 +11,7 @@ export const findSelectBoundary = (
 };
 
 export const moveSelectIndex = (
-  options: SelectNavigationOption[],
+  options: ReadonlyArray<SelectNavigationOption>,
   currentIndex: number,
   direction: 1 | -1,
 ): number => {

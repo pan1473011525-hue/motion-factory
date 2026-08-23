@@ -12,7 +12,11 @@ import {
   useVideoConfig,
 } from "remotion";
 import type {ProjectAsset, TemplateAppearance} from "../../packages/project-model/src";
-import {getFixedEdgesTimeline} from "../../packages/template-sdk/src";
+import {
+  getFixedEdgesTimeline,
+  normalizeMediaPlacement,
+  type MediaPlacementInput,
+} from "../../packages/template-sdk/src";
 
 export type MotionTheme = {
   id: string;
@@ -119,6 +123,8 @@ export const MediaAssetProvider: React.FC<{
 
 export const useMediaAsset = (assetId: string): RuntimeAsset | null =>
   useContext(assetsContext).find((asset) => asset.id === assetId) ?? null;
+
+export const useMediaAssets = (): ReadonlyArray<RuntimeAsset> => useContext(assetsContext);
 
 export const MotionSettingsProvider: React.FC<{settings?: MotionSettings; children: React.ReactNode}> = ({settings, children}) => (
   <motionSettingsContext.Provider value={settings ?? {speed: 1, reducedMotion: false, edgeFrames: 18}}>{children}</motionSettingsContext.Provider>
@@ -290,7 +296,7 @@ export const StaggerGroup: React.FC<{
 const localFileUrl = (path: string): string => `file://${encodeURI(path)}`;
 
 export const MediaSlot: React.FC<{
-  assetId: string;
+  assetId: MediaPlacementInput;
   fit?: "cover" | "contain" | "fill";
   focalX?: number;
   focalY?: number;
@@ -303,13 +309,14 @@ export const MediaSlot: React.FC<{
   playbackMode?: "once" | "loop" | "hold";
   label?: string;
   style?: React.CSSProperties;
-}> = ({assetId, fit = "cover", focalX = 50, focalY = 50, scale = 1, radius = 0, trimBeforeFrames = 0, inSeconds, outSeconds = 0, playbackRate = 1, playbackMode = "hold", label = "媒体素材", style}) => {
-  const asset = useMediaAsset(assetId);
+}> = ({assetId: mediaValue, fit, focalX, focalY, scale, radius = 0, trimBeforeFrames = 0, inSeconds, outSeconds = 0, playbackRate = 1, playbackMode = "hold", label = "媒体素材", style}) => {
+  const placement = normalizeMediaPlacement(mediaValue);
+  const asset = useMediaAsset(placement.assetId);
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const commonStyle: React.CSSProperties = {width: "100%", height: "100%", objectFit: fit, objectPosition: `${focalX}% ${focalY}%`, transform: `scale(${scale})`, borderRadius: radius, ...style};
+  const commonStyle: React.CSSProperties = {width: "100%", height: "100%", objectFit: fit ?? placement.fit, objectPosition: `${focalX ?? placement.focalX}% ${focalY ?? placement.focalY}%`, transform: `scale(${scale ?? placement.scale})`, borderRadius: radius, ...style};
   if (!asset) return <div style={{display: "grid", placeItems: "center", width: "100%", height: "100%", color: "rgba(255,255,255,0.5)", background: "rgba(255,255,255,0.08)", border: "2px dashed rgba(255,255,255,0.24)", fontSize: 26, ...style}}>{label}</div>;
-  if (asset.kind !== "video") return <Img src={asset.src ?? localFileUrl(asset.path)} style={commonStyle} />;
+  if (asset.kind !== "video") return <Img src={asset.src ?? localFileUrl(asset.proxyPath ?? asset.path)} style={commonStyle} />;
   const previewSrc = asset.src ?? localFileUrl(asset.proxyPath ?? asset.path);
   const start = Math.max(0, Math.round((inSeconds ?? trimBeforeFrames / fps) * fps));
   const end = outSeconds > (inSeconds ?? 0) ? Math.round(outSeconds * fps) : null;
