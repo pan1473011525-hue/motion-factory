@@ -212,6 +212,7 @@ const run = async () => {
   ] : cancelMode ? [
     {name: "Recovery-after-cancel", presetId: "h264-review", fileName: "recovery-after-cancel.mp4", durationInFrames: 60},
   ] : [
+    {name: "Smoke-prores-4444-premultiplied", presetId: "prores-4444-premultiplied", fileName: "prores-4444-premultiplied.mov"},
     {name: "Smoke-prores-4444", presetId: "prores-4444", fileName: "prores-4444.mov"},
     {name: "Smoke-prores-4444-xq", presetId: "prores-4444-xq", fileName: "prores-4444-xq.mov"},
     {name: "Smoke-png-sequence", presetId: "png-sequence", fileName: "png-sequence"},

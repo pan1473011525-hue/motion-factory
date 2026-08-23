@@ -129,6 +129,7 @@ const touchProject = (project: MotionProject, name = project.name): MotionProjec
   parseMotionProject({...project, name, updatedAt: now()});
 
 const getOutputSuffix = (presetId: MotionProject["exportPresetId"]): string => {
+  if (presetId === "prores-4444-premultiplied") return "prores4444-premultiplied";
   if (presetId === "prores-4444") return "prores4444";
   if (presetId === "prores-4444-xq") return "prores4444xq";
   if (presetId === "png-sequence") return "png";

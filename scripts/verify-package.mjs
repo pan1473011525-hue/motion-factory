@@ -59,6 +59,8 @@ const compositor = platform === "win32"
     "@remotion",
     target.compositorPackage,
   );
+const unpackedNodeModules = join(target.resources, "app.asar.unpacked", "node_modules");
+const sharpPlatform = `${platform}-${arch}`;
 const criticalFiles = [
   {name: "Motioner executable", path: target.applicationExecutable, executable: true, pe: target.peExecutables},
   ...(target.applicationIcon ? [{name: "Motioner app icon", path: target.applicationIcon}] : []),
@@ -69,6 +71,12 @@ const criticalFiles = [
   {name: "FFprobe", path: join(compositor, target.binaries.ffprobe), executable: true, pe: target.peExecutables},
   {name: "Offline Remotion bundle", path: join(target.resources, "remotion", "index.html")},
   {name: "China map build attestation", path: join(target.resources, "china-map-build-attestation.json")},
+  {name: "Sharp JavaScript runtime", path: join(unpackedNodeModules, "sharp", "package.json")},
+  {name: `Sharp ${sharpPlatform} native runtime`, path: join(unpackedNodeModules, "@img", `sharp-${sharpPlatform}`, "package.json")},
+  ...(platform === "darwin" ? [{
+    name: `Sharp libvips ${sharpPlatform}`,
+    path: join(unpackedNodeModules, "@img", `sharp-libvips-${sharpPlatform}`, "package.json"),
+  }] : []),
 ];
 
 const hashFile = async (path) => new Promise((resolve, reject) => {

@@ -3,14 +3,16 @@ import {createMotionProject, motionProjectSchema} from "../../packages/project-m
 import {EXPORT_PRESETS, getExportPreset} from "./export-presets";
 
 describe("export presets", () => {
-  it("exposes five distinct production outputs", () => {
+  it("exposes six distinct production outputs with the editor-compatible preset first", () => {
     expect(EXPORT_PRESETS.map((preset) => preset.id)).toEqual([
+      "prores-4444-premultiplied",
       "prores-4444",
       "prores-4444-xq",
       "png-sequence",
       "h264-review",
       "lottie-json",
     ]);
+    expect(EXPORT_PRESETS[0]).toMatchObject({alpha: true, kind: "video"});
     expect(getExportPreset("png-sequence").kind).toBe("image-sequence");
     expect(getExportPreset("h264-review").alpha).toBe(false);
     expect(getExportPreset("lottie-json").kind).toBe("lottie");

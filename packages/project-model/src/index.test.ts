@@ -19,6 +19,10 @@ const createFixture = () =>
   });
 
 describe("motion project model", () => {
+  it("uses premultiplied ProRes 4444 for new projects", () => {
+    expect(createFixture().exportPresetId).toBe("prores-4444-premultiplied");
+  });
+
   it("round-trips a readable project file", () => {
     const project = createFixture();
     expect(parseMotionProjectJson(serializeMotionProject(project))).toEqual(project);

@@ -130,8 +130,9 @@ Worker 为每个任务创建唯一隐藏临时路径：视频为临时文件，P
 
 | 预设 | 容器/序列 | Codec / Profile | 像素格式 |
 |---|---|---|---|
-| ProRes 4444 | MOV | ProRes profile 4 | `yuva444p12le` |
-| ProRes 4444 XQ | MOV | ProRes profile 5 | `yuva444p12le` |
+| ProRes 4444（剪映 / 达芬奇） | MOV | ProRes profile 4、RGB 预乘 Alpha | `yuva444p12le` |
+| ProRes 4444 Straight | MOV | ProRes profile 4、Straight Alpha | `yuva444p12le` |
+| ProRes 4444 XQ Straight | MOV | ProRes profile 5、Straight Alpha | `yuva444p12le` |
 | PNG 序列 | PNG | PNG | `rgba` |
 | H.264 审看 | MP4 | H.264 High | `yuv420p` |
 

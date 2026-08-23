@@ -102,17 +102,24 @@ module.exports = async (context) => {
       "@remotion",
       target.compositorPackage,
     );
+  const unpackedNodeModules = join(resources, "app.asar.unpacked", "node_modules");
+  const sharpPlatform = `${platform}-${arch}`;
   const criticalFiles = [
     ...target.executableNames.map((name) => join(compositor, name)),
     join(resources, "chrome-headless-shell", target.browserExecutable),
     join(resources, "remotion", "index.html"),
     attestationPath,
+    join(unpackedNodeModules, "sharp", "package.json"),
+    join(unpackedNodeModules, "@img", `sharp-${sharpPlatform}`, "package.json"),
+    ...(platform === "darwin"
+      ? [join(unpackedNodeModules, "@img", `sharp-libvips-${sharpPlatform}`, "package.json")]
+      : []),
   ];
   const missing = criticalFiles.filter((path) => !existsSync(path));
   if (missing.length > 0) {
     throw new Error(
       `Motioner ${platform}-${arch} 离线运行时不完整：\n${missing.join("\n")}\n`
-      + "请先运行对应平台的 prepare 脚本，并确认 build.asarUnpack 包含 node_modules/@remotion/**/*。",
+      + "请先运行对应平台的 prepare 脚本，并确认 build.asarUnpack 包含 Remotion 与 Sharp 原生运行时。",
     );
   }
   await assertRuntimeDirectoryIntegrity(

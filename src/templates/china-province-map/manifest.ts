@@ -258,7 +258,7 @@ export const chinaProvinceMapManifest = defineTemplateManifest<ChinaProvinceMapP
     maxDurationFrames: 18_000,
     maxItems: CHINA_PROVINCE_LEVEL_REGIONS.length,
     supportedAspectRatios: ["16:9", "9:16", "1:1", "custom"],
-    supportedExportPresetIds: ["prores-4444", "prores-4444-xq", "png-sequence", "h264-review"],
+    supportedExportPresetIds: ["prores-4444-premultiplied", "prores-4444", "prores-4444-xq", "png-sequence", "h264-review"],
   },
   stylePresets: [
     {id: "official-light", name: "清晰浅色", patch: {defaultFill: "#E8EDF4", boundaryColor: "#111820", labelColor: "#111820", accentColor: "#E2231A"}},

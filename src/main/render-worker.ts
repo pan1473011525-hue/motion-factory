@@ -3,6 +3,7 @@ import {
   renderFrames,
   renderMedia,
   selectComposition,
+  stitchFramesToVideo,
 } from "@remotion/renderer";
 import {spawn, type ChildProcessWithoutNullStreams} from "node:child_process";
 import {createReadStream, existsSync} from "node:fs";
@@ -28,6 +29,7 @@ import {
 } from "../shared/section-export";
 import {isRenderUserError, RenderUserError} from "./render-errors";
 import {buildChinaMapFinalFilmReviewAudit} from "./china-map-export-audit";
+import {premultiplyPngFiles} from "./premultiply-alpha";
 
 const parentPort = process.parentPort;
 
@@ -249,7 +251,7 @@ const validateVideoOutput = async (
   const frameRateMatches = Math.abs(actualFps - expectedFps) < 0.01;
   const frameCountMatches = frames === expectedFrames;
   const codecMatches = presetId === "h264-review" ? codec === "h264" : codec === "prores";
-  const profileMatches = presetId === "prores-4444"
+  const profileMatches = presetId === "prores-4444" || presetId === "prores-4444-premultiplied"
     ? profile === "4"
     : presetId === "prores-4444-xq"
       ? profile === "5"
@@ -541,12 +543,101 @@ const runRender = async (message: RenderWorkerStartMessage): Promise<void> => {
       });
     } else {
       const isReview = preset.id === "h264-review";
+      const isPremultipliedProRes = preset.id === "prores-4444-premultiplied";
       const renderVideoRange = async (
         outputLocation: string,
         frameRange: [number, number] | null,
         completedFrames: number,
         rangeFrameCount: number,
       ): Promise<void> => {
+        if (isPremultipliedProRes) {
+          const frameDirectory = join(
+            dirname(outputLocation),
+            `.${basename(outputLocation)}.premultiplied-frames-${message.jobId}`,
+          );
+          await mkdir(frameDirectory, {recursive: true});
+          try {
+            const rendered = await renderFrames({
+              composition: renderComposition,
+              serveUrl: message.serveUrl,
+              outputDir: frameDirectory,
+              inputProps: runtimeInputProps,
+              imageFormat: "png",
+              imageSequencePattern: "motioner-[frame].[ext]",
+              muted: true,
+              concurrency: "50%",
+              offthreadVideoCacheSizeInBytes: 512 * 1024 * 1024,
+              cancelSignal,
+              browserExecutable: message.browserExecutable ?? undefined,
+              binariesDirectory: message.binariesDirectory,
+              logLevel: "warn",
+              ...(frameRange ? {frameRange} : {}),
+              onStart: () => undefined,
+              onFrameUpdate: (framesRendered) => {
+                const localProgress = Math.min(1, framesRendered / rangeFrameCount) * 0.72;
+                emit({
+                  type: "progress",
+                  jobId: message.jobId,
+                  progress: Math.min(1, (completedFrames + localProgress * rangeFrameCount) / message.project.canvas.durationInFrames),
+                  renderedFrames: completedFrames + Math.min(rangeFrameCount, framesRendered),
+                  encodedFrames: completedFrames,
+                  stage: "rendering",
+                });
+              },
+            });
+            const frameFiles = (await readdir(frameDirectory))
+              .filter((file) => /^motioner-\d+\.png$/u.test(file))
+              .sort()
+              .map((file) => join(frameDirectory, file));
+            if (frameFiles.length !== rangeFrameCount) {
+              throw new RenderUserError(`预乘 Alpha 帧数不完整：预期 ${rangeFrameCount}，实际 ${frameFiles.length}`);
+            }
+            await premultiplyPngFiles(frameFiles, {
+              concurrency: 2,
+              isCancelled: () => cancelledJobs.has(message.jobId),
+              onProgress: (processed, total) => {
+                const localProgress = 0.72 + processed / total * 0.16;
+                emit({
+                  type: "progress",
+                  jobId: message.jobId,
+                  progress: Math.min(1, (completedFrames + localProgress * rangeFrameCount) / message.project.canvas.durationInFrames),
+                  renderedFrames: completedFrames + rangeFrameCount,
+                  encodedFrames: completedFrames,
+                  stage: "rendering",
+                });
+              },
+            });
+            await stitchFramesToVideo({
+              assetsInfo: rendered.assetsInfo,
+              fps: renderComposition.fps,
+              width: renderComposition.width,
+              height: renderComposition.height,
+              outputLocation,
+              codec: "prores",
+              pixelFormat: "yuva444p10le",
+              proResProfile: "4444",
+              force: true,
+              muted: true,
+              colorSpace: "bt709",
+              cancelSignal,
+              binariesDirectory: message.binariesDirectory,
+              onProgress: (progress) => {
+                const localProgress = 0.88 + progress * 0.12;
+                emit({
+                  type: "progress",
+                  jobId: message.jobId,
+                  progress: Math.min(1, (completedFrames + localProgress * rangeFrameCount) / message.project.canvas.durationInFrames),
+                  renderedFrames: completedFrames + rangeFrameCount,
+                  encodedFrames: completedFrames + Math.round(progress * rangeFrameCount),
+                  stage: "encoding",
+                });
+              },
+            });
+          } finally {
+            await rm(frameDirectory, {recursive: true, force: true});
+          }
+          return;
+        }
         await renderMedia({
           composition: renderComposition,
           serveUrl: message.serveUrl,
@@ -644,6 +735,11 @@ const runRender = async (message: RenderWorkerStartMessage): Promise<void> => {
       projectName: message.project.name,
       template: message.project.template,
       presetId: preset.id,
+      alphaMode: preset.id === "prores-4444-premultiplied"
+        ? "premultiplied"
+        : preset.alpha
+          ? "straight"
+          : null,
       canvas: message.project.canvas,
       outputLocation: finalOutputLocation,
       segmented: isSegmentedVideo,

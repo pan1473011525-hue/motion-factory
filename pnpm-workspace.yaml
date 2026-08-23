@@ -6,3 +6,10 @@ allowBuilds:
   electron: true
   electron-winstaller: false
   esbuild: true
+supportedArchitectures:
+  os:
+    - current
+    - win32
+  cpu:
+    - current
+    - x64

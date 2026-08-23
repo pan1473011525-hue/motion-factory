@@ -1,6 +1,6 @@
 # Motioner
 
-Motioner 是一款面向 Apple Silicon macOS 与 Windows x64 的本地透明动效生成器。既可以选择模板后填写文字、数据或素材，也可以从组件库自由搭建画面、安排图层时序和动效；最终生成可直接放入剪辑时间线的透明 ProRes 4444、ProRes 4444 XQ 或 PNG 序列，也可生成带深色底的 H.264 审看版。两端共用同一套 React 工作台和项目格式，仅窗口生命周期、快捷键、系统定位文案与离线渲染二进制按平台适配。
+Motioner 是一款面向 Apple Silicon macOS 与 Windows x64 的本地透明动效生成器。既可以选择模板后填写文字、数据或素材，也可以从组件库自由搭建画面、安排图层时序和动效；默认生成适配剪映与 DaVinci Resolve 的预乘 Alpha ProRes 4444，同时保留 Straight Alpha ProRes 4444、ProRes 4444 XQ、PNG 序列和带深色底的 H.264 审看版。两端共用同一套 React 工作台和项目格式，仅窗口生命周期、快捷键、系统定位文案与离线渲染二进制按平台适配。
 
 当前版本：`1.5.1`。应用、Dock 与安装包已使用 Motioner 正式图标。
 
@@ -22,7 +22,7 @@ Motioner 是一款面向 Apple Silicon macOS 与 Windows x64 的本地透明动�
 - 收藏、最近使用、三套样式皮肤、参数预设导入/导出、项目自定义字体、撤销/重做、自动保存和崩溃恢复。
 - 本地素材收集、SHA-256 指纹、文件/文件夹批量重链、图片缩略图、视频代理、图像适配/焦点/缩放/圆角，以及视频入点/出点/倍速/持有/循环。
 - 独立 Utility Process 顺序导出队列，允许继续编辑、取消、重试和重启后查看未完成记录。
-- ProRes 4444、4444 XQ、PNG RGBA 序列、H.264 yuv420p 四种输出。
+- 预乘 Alpha ProRes 4444（剪映 / DaVinci 默认）、Straight Alpha ProRes 4444 / 4444 XQ、PNG RGBA 序列、H.264 yuv420p。
 - 导出前空间估计和磁盘余量检查；临时文件完整渲染并验证后原子落盘。
 - FFprobe 自动断言 codec、profile、像素格式、尺寸、分数帧率、总帧数、Rec.709 三项元数据和意外音轨；FFmpeg 完整解码到末帧。
 - 输出重名可选自动版本号、安全替换或跳过；替换仅在新文件验证成功后执行。

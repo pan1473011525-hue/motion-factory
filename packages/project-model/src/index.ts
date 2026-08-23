@@ -3,6 +3,7 @@ import {z} from "zod";
 export const PROJECT_FORMAT_VERSION = 2;
 
 export const exportPresetIdSchema = z.enum([
+  "prores-4444-premultiplied",
   "prores-4444",
   "prores-4444-xq",
   "png-sequence",
@@ -350,7 +351,7 @@ export const createMotionProject = (
     exportOptions: {conflictPolicy: "version", segmented: false},
     editorMode: "template",
     composition: createEmptyComposerComposition(),
-    exportPresetId: "prores-4444",
+    exportPresetId: "prores-4444-premultiplied",
     updatedAt: input.now,
   });
 

@@ -13,9 +13,11 @@ describe("export size estimate", () => {
 
   it("orders presets by their expected delivery size", () => {
     const h264 = estimateExportBytes(project, "h264-review");
+    const premultipliedProres = estimateExportBytes(project, "prores-4444-premultiplied");
     const prores = estimateExportBytes(project, "prores-4444");
     const xq = estimateExportBytes(project, "prores-4444-xq");
     expect(h264).toBeLessThan(prores);
+    expect(premultipliedProres).toBe(prores);
     expect(prores).toBeLessThan(xq);
   });
 

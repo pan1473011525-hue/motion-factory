@@ -62,7 +62,8 @@ Composer 选中地图快照后，右侧基础设置复用该地图模板清单�
 
 支持：
 
-- ProRes 4444；
+- ProRes 4444（剪映 / 达芬奇预乘 Alpha）；
+- ProRes 4444 Straight；
 - ProRes 4444 XQ；
 - PNG RGBA 序列；
 - H.264（深色合成底，不透明）。
