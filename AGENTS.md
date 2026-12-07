@@ -2,7 +2,7 @@
 
 ## 正式打包
 
-- 正式打包的唯一规则来源是 `docs/RELEASE_PACKAGING.md`；执行前必须完整阅读该文档以及与目标平台相关的现有文档。
+- 正式打包的唯一规则来源是 `docs/RELEASE_PACKAGING.md`；正式打包时阅读该文档，按目标平台查阅对应章节和引用；普通开发不触发发布流程。
 - 只允许从已合并、已提交且 `git status --short` 连同未跟踪文件均完全为空的 `main` 构建正式安装包。不得把未提交改动或功能分支当作正式版本源。
 - 不得绕过 `release:preflight:mac` / `release:preflight:win`；安装包必须携带并通过校验 `china-map-build-attestation.json`。正式打包环境中即使值为 `0` 也不得出现 `MOTIONER_CHINA_MAP_DEVELOPMENT_BUILD`。
 - 打包前必须运行 `pnpm check`。不得跳过 ESLint、TypeScript 或 Vitest，也不得仅凭命令退出成功判断安装包可用。
@@ -21,6 +21,8 @@
 - 不得未经用户明确要求合并、推送、打标签或删除历史产物；用户明确授权的操作除外。
 
 ## 中国地图合规
+
+以下规则仅在地图功能、地图数据或其发布链路受影响时适用；无关改动不触发地图全套验收。
 
 - 涉及中国地图、行政区域或主权表达的开发，必须先完整阅读 `docs/CHINA_MAP_COMPLIANCE.md`，并以中华人民共和国现行法律法规和自然资源主管部门要求为唯一合规基准。
 - 禁止把第三方 GeoJSON、境外地图、抓取数据、来源不明 SVG 或未经明确嵌入/再分发授权的官方数据加入产品、测试快照或安装包。
